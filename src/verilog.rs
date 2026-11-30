@@ -30,3 +30,13 @@ impl<'a> Iterator for Lexer<'a> {
         return None;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn verilog_lex_null_test() {
+        let text = "";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(tokens, vec![]);
+    }
+}
