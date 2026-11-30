@@ -33,6 +33,8 @@ impl<'a> Iterator for Lexer<'a> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn verilog_lex_null_test() {
         let text = "";
