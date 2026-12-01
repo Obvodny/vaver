@@ -11,6 +11,16 @@ pub struct Token {
     pub content: TokenContent,
 }
 
+impl Token {
+    pub const fn new(line: usize, column: usize, content: TokenContent) -> Self {
+        Self {
+            line,
+            column,
+            content,
+        }
+    }
+}
+
 pub struct Lexer<'a> {
     text: &'a str,
     pos: usize,
@@ -40,11 +50,11 @@ impl<'a> Iterator for Lexer<'a> {
             self.pos += c.len_utf8();
             self.line += 1;
             self.column = 1;
-            Some(Token {line, column, content: TokenContent::Newline})
+            Some(Token::new(line, column, TokenContent::Newline))
         } else {
             self.pos += c.len_utf8();
             self.column += 1;
-            Some(Token {line, column, content: TokenContent::Unknown})
+            Some(Token::new(line, column, TokenContent::Unknown))
         }
     }
 }
@@ -53,38 +63,29 @@ impl<'a> Iterator for Lexer<'a> {
 mod tests {
     use super::*;
 
-    fn lex(text: &str) -> Vec<(usize, usize, TokenContent)> {
-        Lexer::new(text).map(|t| (t.line, t.column, t.content)).collect()
-    }
-
     #[test]
     fn verilog_lex_null_test() {
         let text = "";
-        assert_eq!(
-            lex(text),
-            vec![],
-        );
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(tokens, vec![]);
     }
 
     #[test]
     fn verilog_lex_newline_test() {
         let text = "\n";
-        assert_eq!(
-            lex(text),
-            vec![
-                (1, 1, TokenContent::Newline),
-            ],
-        );
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::Newline)]);
     }
 
     #[test]
     fn verilog_lex_2_newline_test() {
         let text = "\n\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
-            lex(text),
+            tokens,
             vec![
-                (1, 1, TokenContent::Newline),
-                (2, 1, TokenContent::Newline),
+                Token::new(1, 1, TokenContent::Newline),
+                Token::new(2, 1, TokenContent::Newline),
             ],
         );
     }
@@ -92,12 +93,13 @@ mod tests {
     #[test]
     fn verilog_lex_3_newline_test() {
         let text = "\n\n\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
-            lex(text),
+            tokens,
             vec![
-                (1, 1, TokenContent::Newline),
-                (2, 1, TokenContent::Newline),
-                (3, 1, TokenContent::Newline),
+                Token::new(1, 1, TokenContent::Newline),
+                Token::new(2, 1, TokenContent::Newline),
+                Token::new(3, 1, TokenContent::Newline),
             ],
         );
     }
