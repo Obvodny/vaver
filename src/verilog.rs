@@ -53,43 +53,52 @@ impl<'a> Iterator for Lexer<'a> {
 mod tests {
     use super::*;
 
+    fn lex(text: &str) -> Vec<(usize, usize, TokenContent)> {
+        Lexer::new(text).map(|t| (t.line, t.column, t.content)).collect()
+    }
+
     #[test]
     fn verilog_lex_null_test() {
         let text = "";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(tokens, vec![]);
+        assert_eq!(
+            lex(text),
+            vec![],
+        );
     }
 
     #[test]
     fn verilog_lex_newline_test() {
         let text = "\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        let expects: Vec<Token> = vec![
-            Token { line: 1, column: 1, content: TokenContent::Newline },
-        ];
-        assert_eq!(tokens, expects);
+        assert_eq!(
+            lex(text),
+            vec![
+                (1, 1, TokenContent::Newline),
+            ],
+        );
     }
 
     #[test]
     fn verilog_lex_2_newline_test() {
         let text = "\n\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        let expects: Vec<Token> = vec![
-            Token { line: 1, column: 1, content: TokenContent::Newline },
-            Token { line: 2, column: 1, content: TokenContent::Newline },
-        ];
-        assert_eq!(tokens, expects);
+        assert_eq!(
+            lex(text),
+            vec![
+                (1, 1, TokenContent::Newline),
+                (2, 1, TokenContent::Newline),
+            ],
+        );
     }
 
     #[test]
     fn verilog_lex_3_newline_test() {
         let text = "\n\n\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        let expects: Vec<Token> = vec![
-            Token { line: 1, column: 1, content: TokenContent::Newline },
-            Token { line: 2, column: 1, content: TokenContent::Newline },
-            Token { line: 3, column: 1, content: TokenContent::Newline },
-        ];
-        assert_eq!(tokens, expects);
+        assert_eq!(
+            lex(text),
+            vec![
+                (1, 1, TokenContent::Newline),
+                (2, 1, TokenContent::Newline),
+                (3, 1, TokenContent::Newline),
+            ],
+        );
     }
 }
