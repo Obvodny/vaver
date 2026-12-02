@@ -46,30 +46,30 @@ impl<'a> Iterator for Lexer<'a> {
     fn next(&mut self) -> Option<Token> {
         let line = self.line;
         let column = self.column;
+
         let mut chars = self.text[self.pos..].chars();
+
         let c = chars.next()?;
+        self.pos += c.len_utf8();
+        self.column += 1;
+
         if c == '\n' {
-            self.pos += c.len_utf8();
             self.line += 1;
             self.column = 1;
             Some(Token::new(line, column, TokenContent::Newline))
         } else if c == '\\' {
+            let c = chars.next()?;
             self.pos += c.len_utf8();
             self.column += 1;
-            let c = chars.next()?;
+
             if c == '\n' {
-                self.pos += c.len_utf8();
                 self.line += 1;
                 self.column = 1;
                 Some(Token::new(line, column, TokenContent::PseudoNewline))
             } else {
-                self.pos += c.len_utf8();
-                self.column += 1;
                 Some(Token::new(line, column, TokenContent::Unknown))
             }
         } else {
-            self.pos += c.len_utf8();
-            self.column += 1;
             Some(Token::new(line, column, TokenContent::Unknown))
         }
     }
