@@ -1,6 +1,7 @@
 #[derive(Debug, PartialEq)]
 pub enum TokenContent {
     Newline,
+    PseudoNewline,
     Unknown,
 }
 
@@ -45,12 +46,27 @@ impl<'a> Iterator for Lexer<'a> {
     fn next(&mut self) -> Option<Token> {
         let line = self.line;
         let column = self.column;
-        let c = self.text[self.pos..].chars().next()?;
+        let mut chars = self.text[self.pos..].chars();
+        let c = chars.next()?;
         if c == '\n' {
             self.pos += c.len_utf8();
             self.line += 1;
             self.column = 1;
             Some(Token::new(line, column, TokenContent::Newline))
+        } else if c == '\\' {
+            self.pos += c.len_utf8();
+            self.column += 1;
+            let c = chars.next()?;
+            if c == '\n' {
+                self.pos += c.len_utf8();
+                self.line += 1;
+                self.column = 1;
+                Some(Token::new(line, column, TokenContent::PseudoNewline))
+            } else {
+                self.pos += c.len_utf8();
+                self.column += 1;
+                Some(Token::new(line, column, TokenContent::Unknown))
+            }
         } else {
             self.pos += c.len_utf8();
             self.column += 1;
@@ -100,6 +116,68 @@ mod tests {
                 Token::new(1, 1, TokenContent::Newline),
                 Token::new(2, 1, TokenContent::Newline),
                 Token::new(3, 1, TokenContent::Newline),
+            ],
+        );
+    }
+
+    #[test]
+    fn verilog_lex_pseudo_newline_test() {
+        let text = "\\\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::PseudoNewline)]);
+    }
+
+    #[test]
+    fn verilog_lex_2_pseudo_newline_test() {
+        let text = "\\\n\\\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![
+                Token::new(1, 1, TokenContent::PseudoNewline),
+                Token::new(2, 1, TokenContent::PseudoNewline),
+            ],
+        );
+    }
+
+    #[test]
+    fn verilog_lex_3_pseudo_newline_test() {
+        let text = "\\\n\\\n\\\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![
+                Token::new(1, 1, TokenContent::PseudoNewline),
+                Token::new(2, 1, TokenContent::PseudoNewline),
+                Token::new(3, 1, TokenContent::PseudoNewline),
+            ],
+        );
+    }
+
+    #[test]
+    fn verilog_lex_newline_mix_pseudo_newline_test() {
+        let text = "\n\\\n\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![
+                Token::new(1, 1, TokenContent::Newline),
+                Token::new(2, 1, TokenContent::PseudoNewline),
+                Token::new(3, 1, TokenContent::Newline),
+            ],
+        );
+    }
+
+    #[test]
+    fn verilog_lex_pseudo_newline_mix_newline_test() {
+        let text = "\\\n\n\\\n";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![
+                Token::new(1, 1, TokenContent::PseudoNewline),
+                Token::new(2, 1, TokenContent::Newline),
+                Token::new(3, 1, TokenContent::PseudoNewline),
             ],
         );
     }
