@@ -4,6 +4,7 @@ pub enum TokenContent {
     PseudoNewline,
     Space(String),
     Unknown,
+    UnfinishedEscape,
 }
 
 #[derive(Debug, PartialEq)]
@@ -59,16 +60,19 @@ impl<'a> Iterator for Lexer<'a> {
             self.column = 1;
             Some(Token::new(line, column, TokenContent::Newline))
         } else if c == '\\' {
-            let c = chars.next()?;
-            self.pos += c.len_utf8();
-            self.column += 1;
-
-            if c == '\n' {
-                self.line += 1;
-                self.column = 1;
-                Some(Token::new(line, column, TokenContent::PseudoNewline))
-            } else {
-                Some(Token::new(line, column, TokenContent::Unknown))
+            match chars.next() {
+                Some(c) if c == '\n' => {
+                    self.pos += c.len_utf8();
+                    self.line += 1;
+                    self.column = 1;
+                    Some(Token::new(line, column, TokenContent::PseudoNewline))
+                }
+                Some(_) => {
+                    self.pos += c.len_utf8();
+                    self.column += 1;
+                    Some(Token::new(line, column, TokenContent::Unknown))
+                }
+                None => Some(Token::new(line, column, TokenContent::UnfinishedEscape)),
             }
         } else if c.is_whitespace() && c != '\n' {
             let mut s = String::new();
@@ -222,6 +226,16 @@ mod tests {
                 Token::new(2, 5, TokenContent::PseudoNewline),
                 Token::new(3, 1, TokenContent::Space("\t\t\t".to_string())),
             ],
+        )
+    }
+
+    #[test]
+    fn verilog_lex_unfinished_escape() {
+        let text = "\\";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![Token::new(1, 1, TokenContent::UnfinishedEscape)],
         )
     }
 }
