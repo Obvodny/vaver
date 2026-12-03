@@ -209,7 +209,7 @@ mod tests {
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
             tokens,
-            vec![Token::new(1, 1, TokenContent::Space(" \t".to_string())),],
+            vec![Token::new(1, 1, TokenContent::Space(" \t".to_string()))],
         )
     }
 
