@@ -2,6 +2,7 @@
 pub enum TokenContent {
     Newline,
     PseudoNewline,
+    Space(String),
     Unknown,
 }
 
@@ -69,6 +70,22 @@ impl<'a> Iterator for Lexer<'a> {
             } else {
                 Some(Token::new(line, column, TokenContent::Unknown))
             }
+        } else if c.is_whitespace() && c != '\n' {
+            let mut s = String::new();
+            s.push(c);
+            loop {
+                match chars.next() {
+                    Some(c) if c.is_whitespace() && c != '\n' => {
+                        self.pos += c.len_utf8();
+                        self.column += 1;
+                        s.push(c);
+                    }
+                    _ => {
+                        break;
+                    }
+                }
+            }
+            Some(Token::new(line, column, TokenContent::Space(s)))
         } else {
             Some(Token::new(line, column, TokenContent::Unknown))
         }
@@ -180,5 +197,31 @@ mod tests {
                 Token::new(3, 1, TokenContent::PseudoNewline),
             ],
         );
+    }
+
+    #[test]
+    fn verilog_lex_space_test() {
+        let text = " \t";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![Token::new(1, 1, TokenContent::Space(" \t".to_string())),],
+        )
+    }
+
+    #[test]
+    fn verilog_lex_space_newline_pseudo_neline_test() {
+        let text = " \t \n    \\\n\t\t\t";
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        assert_eq!(
+            tokens,
+            vec![
+                Token::new(1, 1, TokenContent::Space(" \t ".to_string())),
+                Token::new(1, 4, TokenContent::Newline),
+                Token::new(2, 1, TokenContent::Space("    ".to_string())),
+                Token::new(2, 5, TokenContent::PseudoNewline),
+                Token::new(3, 1, TokenContent::Space("\t\t\t".to_string())),
+            ],
+        )
     }
 }
