@@ -1,4 +1,4 @@
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TokenContent {
     Newline,
     EscapedNewline,
@@ -8,7 +8,7 @@ pub enum TokenContent {
     UnfinishedEscape,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Token {
     pub line: usize,
     pub column: usize,
