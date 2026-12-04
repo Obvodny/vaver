@@ -135,21 +135,21 @@ mod tests {
     use std;
 
     #[test]
-    fn verilog_lex_null_test() {
+    fn lex_null() {
         let text = "";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(tokens, vec![]);
     }
 
     #[test]
-    fn verilog_lex_newline_test() {
+    fn lex_newline() {
         let text = "\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::Newline)]);
     }
 
     #[test]
-    fn verilog_lex_2_newline_test() {
+    fn lex_newline_2() {
         let text = "\n\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -162,7 +162,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_3_newline_test() {
+    fn lex_newline_3() {
         let text = "\n\n\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -176,14 +176,14 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_pseudo_newline_test() {
+    fn lex_escaped_newline() {
         let text = "\\\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::EscapedNewline)]);
     }
 
     #[test]
-    fn verilog_lex_2_pseudo_newline_test() {
+    fn lex_escaped_newline_2() {
         let text = "\\\n\\\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -196,7 +196,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_3_pseudo_newline_test() {
+    fn lex_escaped_newline_3() {
         let text = "\\\n\\\n\\\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -210,7 +210,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_newline_mix_pseudo_newline_test() {
+    fn lex_newline_mix_escaped_newline() {
         let text = "\n\\\n\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -224,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_pseudo_newline_mix_newline_test() {
+    fn lex_escaped_newline_mix_newline() {
         let text = "\\\n\n\\\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -238,7 +238,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_space_test() {
+    fn lex_space() {
         let text = " \t";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -248,7 +248,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_space_newline_pseudo_neline_test() {
+    fn lex_space_newline_escaped_newline() {
         let text = " \t \n    \\\n\t\t\t";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
@@ -264,7 +264,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_oneline_comment() {
+    fn lex_oneline_comment() {
         let text = concat![
             "// test for oneline comments\n",
             "//\n",
@@ -319,7 +319,7 @@ mod tests {
     }
 
     #[test]
-    fn verilog_lex_unfinished_escape() {
+    fn lex_unfinished_escape() {
         let text = "\\";
         let tokens: Vec<Token> = Lexer::new(text).collect();
         assert_eq!(
