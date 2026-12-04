@@ -132,135 +132,114 @@ impl<'a> Iterator for Lexer<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std;
+    use TokenContent::*;
 
-    #[test]
-    fn lex_null() {
-        let text = "";
+    fn test_lex(text: &str, expects: impl IntoIterator<Item = (usize, usize, TokenContent)>) {
         let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(tokens, vec![]);
-    }
+        let expects: Vec<_> = expects
+            .into_iter()
+            .map(|(line, column, content)| Token::new(line, column, content))
+            .collect();
 
-    #[test]
-    fn lex_newline() {
-        let text = "\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::Newline)]);
-    }
+        let diverge = tokens
+            .iter()
+            .zip(expects.iter())
+            .position(|(a, b)| a != b)
+            .unwrap_or(tokens.len().min(expects.len()));
 
-    #[test]
-    fn lex_newline_2() {
-        let text = "\n\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::Newline),
-                Token::new(2, 1, TokenContent::Newline),
-            ],
+        assert!(
+            diverge == tokens.len() && diverge == expects.len(),
+            "tokens diverge at index {}\n  got:    {:?}\n  expect: {:?}\n  lengths: got {}, expect {}",
+            diverge,
+            tokens.get(diverge),
+            expects.get(diverge),
+            tokens.len(),
+            expects.len(),
         );
     }
 
     #[test]
+    fn lex_null() {
+        test_lex("", []);
+    }
+
+    #[test]
+    fn lex_newline() {
+        test_lex("\n", [(1, 1, Newline)]);
+    }
+
+    #[test]
+    fn lex_newline_2() {
+        test_lex("\n\n", [(1, 1, Newline), (2, 1, Newline)]);
+    }
+
+    #[test]
     fn lex_newline_3() {
-        let text = "\n\n\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::Newline),
-                Token::new(2, 1, TokenContent::Newline),
-                Token::new(3, 1, TokenContent::Newline),
-            ],
+        test_lex(
+            "\n\n\n",
+            [(1, 1, Newline), (2, 1, Newline), (3, 1, Newline)],
         );
     }
 
     #[test]
     fn lex_escaped_newline() {
-        let text = "\\\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::EscapedNewline)]);
+        test_lex("\\\n", [(1, 1, EscapedNewline)]);
     }
 
     #[test]
     fn lex_escaped_newline_2() {
-        let text = "\\\n\\\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::EscapedNewline),
-                Token::new(2, 1, TokenContent::EscapedNewline),
-            ],
-        );
+        test_lex("\\\n\\\n", [(1, 1, EscapedNewline), (2, 1, EscapedNewline)]);
     }
 
     #[test]
     fn lex_escaped_newline_3() {
-        let text = "\\\n\\\n\\\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::EscapedNewline),
-                Token::new(2, 1, TokenContent::EscapedNewline),
-                Token::new(3, 1, TokenContent::EscapedNewline),
+        test_lex(
+            "\\\n\\\n\\\n",
+            [
+                (1, 1, EscapedNewline),
+                (2, 1, EscapedNewline),
+                (3, 1, EscapedNewline),
             ],
         );
     }
 
     #[test]
     fn lex_newline_mix_escaped_newline() {
-        let text = "\n\\\n\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::Newline),
-                Token::new(2, 1, TokenContent::EscapedNewline),
-                Token::new(3, 1, TokenContent::Newline),
-            ],
+        test_lex(
+            "\n\\\n\n",
+            [(1, 1, Newline), (2, 1, EscapedNewline), (3, 1, Newline)],
         );
     }
 
     #[test]
     fn lex_escaped_newline_mix_newline() {
-        let text = "\\\n\n\\\n";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::EscapedNewline),
-                Token::new(2, 1, TokenContent::Newline),
-                Token::new(3, 1, TokenContent::EscapedNewline),
+        test_lex(
+            "\\\n\n\\\n",
+            [
+                (1, 1, EscapedNewline),
+                (2, 1, Newline),
+                (3, 1, EscapedNewline),
             ],
         );
     }
 
     #[test]
     fn lex_space() {
-        let text = " \t";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![Token::new(1, 1, TokenContent::Space(" \t".to_string()))],
-        )
+        test_lex(" \t", [(1, 1, Space(" \t".into()))]);
     }
 
     #[test]
     fn lex_space_newline_escaped_newline() {
-        let text = " \t \n    \\\n\t\t\t";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![
-                Token::new(1, 1, TokenContent::Space(" \t ".to_string())),
-                Token::new(1, 4, TokenContent::Newline),
-                Token::new(2, 1, TokenContent::Space("    ".to_string())),
-                Token::new(2, 5, TokenContent::EscapedNewline),
-                Token::new(3, 1, TokenContent::Space("\t\t\t".to_string())),
+        test_lex(
+            " \t \n    \\\n\t\t\t",
+            [
+                (1, 1, Space(" \t ".into())),
+                (1, 4, Newline),
+                (2, 1, Space("    ".into())),
+                (2, 5, EscapedNewline),
+                (3, 1, Space("\t\t\t".into())),
             ],
-        )
+        );
     }
 
     #[test]
@@ -275,56 +254,32 @@ mod tests {
             "\n",
             "// comment finished by EOF"
         ];
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        let expect = vec![
-            Token::new(
-                1,
-                1,
-                TokenContent::OnelineComment(" test for oneline comments".to_string()),
-            ),
-            Token::new(1, 29, TokenContent::Newline),
-            Token::new(2, 1, TokenContent::OnelineComment("".to_string())),
-            Token::new(2, 3, TokenContent::Newline),
-            Token::new(3, 1, TokenContent::Space("    ".to_string())),
-            Token::new(
-                3,
-                5,
-                TokenContent::OnelineComment(" comment in line".to_string()),
-            ),
-            Token::new(3, 23, TokenContent::Newline),
-            Token::new(4, 1, TokenContent::Space("    ".to_string())),
-            Token::new(4, 5, TokenContent::EscapedNewline),
-            Token::new(5, 1, TokenContent::Space("    ".to_string())),
-            Token::new(
-                5,
-                5,
-                TokenContent::OnelineComment(" comment in macro".to_string()),
-            ),
-            Token::new(5, 24, TokenContent::EscapedNewline),
-            Token::new(6, 1, TokenContent::Space("    ".to_string())),
-            Token::new(6, 5, TokenContent::OnelineComment("".to_string())),
-            Token::new(6, 7, TokenContent::EscapedNewline),
-            Token::new(7, 1, TokenContent::Newline),
-            Token::new(
-                8,
-                1,
-                TokenContent::OnelineComment(" comment finished by EOF".to_string()),
-            ),
-        ];
-        let min = std::cmp::min(tokens.len(), expect.len());
-        for i in 0..min {
-            assert_eq!(tokens[i], expect[i])
-        }
-        assert_eq!(tokens.len(), expect.len())
+        test_lex(
+            text,
+            [
+                (1, 1, OnelineComment(" test for oneline comments".into())),
+                (1, 29, Newline),
+                (2, 1, OnelineComment("".into())),
+                (2, 3, Newline),
+                (3, 1, Space("    ".into())),
+                (3, 5, OnelineComment(" comment in line".into())),
+                (3, 23, Newline),
+                (4, 1, Space("    ".into())),
+                (4, 5, EscapedNewline),
+                (5, 1, Space("    ".into())),
+                (5, 5, OnelineComment(" comment in macro".into())),
+                (5, 24, EscapedNewline),
+                (6, 1, Space("    ".into())),
+                (6, 5, OnelineComment("".into())),
+                (6, 7, EscapedNewline),
+                (7, 1, Newline),
+                (8, 1, OnelineComment(" comment finished by EOF".into())),
+            ],
+        );
     }
 
     #[test]
     fn lex_unfinished_escape() {
-        let text = "\\";
-        let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(
-            tokens,
-            vec![Token::new(1, 1, TokenContent::UnfinishedEscape)],
-        )
+        test_lex("\\", [(1, 1, UnfinishedEscape)]);
     }
 }
