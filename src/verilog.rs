@@ -1,7 +1,7 @@
 #[derive(Debug, PartialEq)]
 pub enum TokenContent {
     Newline,
-    PseudoNewline,
+    EscapedNewline,
     Space(String),
     OnelineComment(String),
     Unknown,
@@ -66,7 +66,7 @@ impl<'a> Iterator for Lexer<'a> {
                     self.pos += c.len_utf8();
                     self.line += 1;
                     self.column = 1;
-                    Some(Token::new(line, column, TokenContent::PseudoNewline))
+                    Some(Token::new(line, column, TokenContent::EscapedNewline))
                 }
                 Some(_) => {
                     self.pos += c.len_utf8();
@@ -179,7 +179,7 @@ mod tests {
     fn verilog_lex_pseudo_newline_test() {
         let text = "\\\n";
         let tokens: Vec<Token> = Lexer::new(text).collect();
-        assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::PseudoNewline)]);
+        assert_eq!(tokens, vec![Token::new(1, 1, TokenContent::EscapedNewline)]);
     }
 
     #[test]
@@ -189,8 +189,8 @@ mod tests {
         assert_eq!(
             tokens,
             vec![
-                Token::new(1, 1, TokenContent::PseudoNewline),
-                Token::new(2, 1, TokenContent::PseudoNewline),
+                Token::new(1, 1, TokenContent::EscapedNewline),
+                Token::new(2, 1, TokenContent::EscapedNewline),
             ],
         );
     }
@@ -202,9 +202,9 @@ mod tests {
         assert_eq!(
             tokens,
             vec![
-                Token::new(1, 1, TokenContent::PseudoNewline),
-                Token::new(2, 1, TokenContent::PseudoNewline),
-                Token::new(3, 1, TokenContent::PseudoNewline),
+                Token::new(1, 1, TokenContent::EscapedNewline),
+                Token::new(2, 1, TokenContent::EscapedNewline),
+                Token::new(3, 1, TokenContent::EscapedNewline),
             ],
         );
     }
@@ -217,7 +217,7 @@ mod tests {
             tokens,
             vec![
                 Token::new(1, 1, TokenContent::Newline),
-                Token::new(2, 1, TokenContent::PseudoNewline),
+                Token::new(2, 1, TokenContent::EscapedNewline),
                 Token::new(3, 1, TokenContent::Newline),
             ],
         );
@@ -230,9 +230,9 @@ mod tests {
         assert_eq!(
             tokens,
             vec![
-                Token::new(1, 1, TokenContent::PseudoNewline),
+                Token::new(1, 1, TokenContent::EscapedNewline),
                 Token::new(2, 1, TokenContent::Newline),
-                Token::new(3, 1, TokenContent::PseudoNewline),
+                Token::new(3, 1, TokenContent::EscapedNewline),
             ],
         );
     }
@@ -257,7 +257,7 @@ mod tests {
                 Token::new(1, 1, TokenContent::Space(" \t ".to_string())),
                 Token::new(1, 4, TokenContent::Newline),
                 Token::new(2, 1, TokenContent::Space("    ".to_string())),
-                Token::new(2, 5, TokenContent::PseudoNewline),
+                Token::new(2, 5, TokenContent::EscapedNewline),
                 Token::new(3, 1, TokenContent::Space("\t\t\t".to_string())),
             ],
         )
@@ -293,17 +293,17 @@ mod tests {
             ),
             Token::new(3, 23, TokenContent::Newline),
             Token::new(4, 1, TokenContent::Space("    ".to_string())),
-            Token::new(4, 5, TokenContent::PseudoNewline),
+            Token::new(4, 5, TokenContent::EscapedNewline),
             Token::new(5, 1, TokenContent::Space("    ".to_string())),
             Token::new(
                 5,
                 5,
                 TokenContent::OnelineComment(" comment in macro".to_string()),
             ),
-            Token::new(5, 24, TokenContent::PseudoNewline),
+            Token::new(5, 24, TokenContent::EscapedNewline),
             Token::new(6, 1, TokenContent::Space("    ".to_string())),
             Token::new(6, 5, TokenContent::OnelineComment("".to_string())),
-            Token::new(6, 7, TokenContent::PseudoNewline),
+            Token::new(6, 7, TokenContent::EscapedNewline),
             Token::new(7, 1, TokenContent::Newline),
             Token::new(
                 8,
