@@ -3,6 +3,7 @@ pub enum TokenContent {
     Newline,
     PseudoNewline,
     Space(String),
+    OnelineComment(String),
     Unknown,
     UnfinishedEscape,
 }
@@ -90,6 +91,38 @@ impl<'a> Iterator for Lexer<'a> {
                 }
             }
             Some(Token::new(line, column, TokenContent::Space(s)))
+        } else if c == '/' {
+            match chars.next() {
+                Some(c) if c == '/' => {
+                    self.pos += c.len_utf8();
+                    self.column += 1;
+                    let mut s = String::new();
+                    let mut nc1 = chars.next();
+                    let mut nc2 = chars.next();
+                    loop {
+                        match (nc1, nc2) {
+                            (Some(c1), _) if c1 == '\n' => {
+                                break;
+                            }
+                            (Some(c1), Some(c2)) if c1 == '\\' && c2 == '\n' => {
+                                break;
+                            }
+                            (Some(c1), _) => {
+                                self.pos += c1.len_utf8();
+                                self.column += 1;
+                                s.push(c1);
+                                nc1 = nc2;
+                                nc2 = chars.next();
+                            }
+                            (None, _) => {
+                                break;
+                            }
+                        }
+                    }
+                    Some(Token::new(line, column, TokenContent::OnelineComment(s)))
+                }
+                _ => Some(Token::new(line, column, TokenContent::Unknown)),
+            }
         } else {
             Some(Token::new(line, column, TokenContent::Unknown))
         }
@@ -99,6 +132,7 @@ impl<'a> Iterator for Lexer<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std;
 
     #[test]
     fn verilog_lex_null_test() {
@@ -227,6 +261,61 @@ mod tests {
                 Token::new(3, 1, TokenContent::Space("\t\t\t".to_string())),
             ],
         )
+    }
+
+    #[test]
+    fn verilog_lex_oneline_comment() {
+        let text = concat![
+            "// test for oneline comments\n",
+            "//\n",
+            "    // comment in line\n",
+            "    \\\n",
+            "    // comment in macro\\\n",
+            "    //\\\n",
+            "\n",
+            "// comment finished by EOF"
+        ];
+        let tokens: Vec<Token> = Lexer::new(text).collect();
+        let expect = vec![
+            Token::new(
+                1,
+                1,
+                TokenContent::OnelineComment(" test for oneline comments".to_string()),
+            ),
+            Token::new(1, 29, TokenContent::Newline),
+            Token::new(2, 1, TokenContent::OnelineComment("".to_string())),
+            Token::new(2, 3, TokenContent::Newline),
+            Token::new(3, 1, TokenContent::Space("    ".to_string())),
+            Token::new(
+                3,
+                5,
+                TokenContent::OnelineComment(" comment in line".to_string()),
+            ),
+            Token::new(3, 23, TokenContent::Newline),
+            Token::new(4, 1, TokenContent::Space("    ".to_string())),
+            Token::new(4, 5, TokenContent::PseudoNewline),
+            Token::new(5, 1, TokenContent::Space("    ".to_string())),
+            Token::new(
+                5,
+                5,
+                TokenContent::OnelineComment(" comment in macro".to_string()),
+            ),
+            Token::new(5, 24, TokenContent::PseudoNewline),
+            Token::new(6, 1, TokenContent::Space("    ".to_string())),
+            Token::new(6, 5, TokenContent::OnelineComment("".to_string())),
+            Token::new(6, 7, TokenContent::PseudoNewline),
+            Token::new(7, 1, TokenContent::Newline),
+            Token::new(
+                8,
+                1,
+                TokenContent::OnelineComment(" comment finished by EOF".to_string()),
+            ),
+        ];
+        let min = std::cmp::min(tokens.len(), expect.len());
+        for i in 0..min {
+            assert_eq!(tokens[i], expect[i])
+        }
+        assert_eq!(tokens.len(), expect.len())
     }
 
     #[test]
