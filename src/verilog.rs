@@ -58,24 +58,24 @@ impl<'a> Iterator for Lexer<'a> {
         self.pos += c.len_utf8();
         self.column += 1;
 
-        if c == '\n' {
+        let content = if c == '\n' {
             self.line += 1;
             self.column = 1;
-            Some(Token::new(line, column, TokenContent::Newline))
+            TokenContent::Newline
         } else if c == '\\' {
             match chars.next() {
                 Some(c) if c == '\n' => {
                     self.pos += c.len_utf8();
                     self.line += 1;
                     self.column = 1;
-                    Some(Token::new(line, column, TokenContent::EscapedNewline))
+                    TokenContent::EscapedNewline
                 }
                 Some(_) => {
                     self.pos += c.len_utf8();
                     self.column += 1;
-                    Some(Token::new(line, column, TokenContent::Unknown))
+                    TokenContent::Unknown
                 }
-                None => Some(Token::new(line, column, TokenContent::UnfinishedEscape)),
+                None => TokenContent::UnfinishedEscape,
             }
         } else if c.is_whitespace() && c != '\n' {
             let mut s = String::new();
@@ -92,7 +92,7 @@ impl<'a> Iterator for Lexer<'a> {
                     }
                 }
             }
-            Some(Token::new(line, column, TokenContent::Space(s)))
+            TokenContent::Space(s)
         } else if c == '/' {
             match chars.next() {
                 Some(c) if c == '/' => {
@@ -121,7 +121,7 @@ impl<'a> Iterator for Lexer<'a> {
                             }
                         }
                     }
-                    Some(Token::new(line, column, TokenContent::OnelineComment(s)))
+                    TokenContent::OnelineComment(s)
                 }
                 Some(c) if c == '*' => {
                     self.pos += c.len_utf8();
@@ -157,20 +157,17 @@ impl<'a> Iterator for Lexer<'a> {
                         }
                     }
                     if let None = nc1 {
-                        Some(Token::new(
-                            line,
-                            column,
-                            TokenContent::UnfinishedBlockComment,
-                        ))
+                        TokenContent::UnfinishedBlockComment
                     } else {
-                        Some(Token::new(line, column, TokenContent::BlockComment(s)))
+                        TokenContent::BlockComment(s)
                     }
                 }
-                _ => Some(Token::new(line, column, TokenContent::Unknown)),
+                _ => TokenContent::Unknown,
             }
         } else {
-            Some(Token::new(line, column, TokenContent::Unknown))
-        }
+            TokenContent::Unknown
+        };
+        Some(Token::new(line, column, content))
     }
 }
 
