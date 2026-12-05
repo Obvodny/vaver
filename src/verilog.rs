@@ -43,6 +43,17 @@ impl<'a> Lexer<'a> {
             column: 1,
         }
     }
+
+    fn consume_char(&mut self, c: char) {
+        self.pos += c.len_utf8();
+        self.column += 1
+    }
+
+    fn consume_char_newline(&mut self) {
+        self.pos += '\n'.len_utf8();
+        self.line += 1;
+        self.column = 1
+    }
 }
 
 impl<'a> Iterator for Lexer<'a> {
@@ -55,36 +66,31 @@ impl<'a> Iterator for Lexer<'a> {
         let mut chars = self.text[self.pos..].chars();
 
         let c = chars.next()?;
-        self.pos += c.len_utf8();
-        self.column += 1;
 
         let content = if c == '\n' {
-            self.line += 1;
-            self.column = 1;
+            self.consume_char_newline();
             TokenContent::Newline
         } else if c == '\\' {
+            self.consume_char(c);
             match chars.next() {
                 Some(c) if c == '\n' => {
-                    self.pos += c.len_utf8();
-                    self.line += 1;
-                    self.column = 1;
+                    self.consume_char_newline();
                     TokenContent::EscapedNewline
                 }
                 Some(_) => {
-                    self.pos += c.len_utf8();
-                    self.column += 1;
+                    self.consume_char(c);
                     TokenContent::Unknown
                 }
                 None => TokenContent::UnfinishedEscape,
             }
         } else if c.is_whitespace() && c != '\n' {
+            self.consume_char(c);
             let mut s = String::new();
             s.push(c);
             loop {
                 match chars.next() {
                     Some(c) if c.is_whitespace() && c != '\n' => {
-                        self.pos += c.len_utf8();
-                        self.column += 1;
+                        self.consume_char(c);
                         s.push(c);
                     }
                     _ => {
@@ -94,10 +100,10 @@ impl<'a> Iterator for Lexer<'a> {
             }
             TokenContent::Space(s)
         } else if c == '/' {
+            self.consume_char(c);
             match chars.next() {
                 Some(c) if c == '/' => {
-                    self.pos += c.len_utf8();
-                    self.column += 1;
+                    self.consume_char(c);
                     let mut s = String::new();
                     let mut nc1 = chars.next();
                     let mut nc2 = chars.next();
@@ -110,8 +116,7 @@ impl<'a> Iterator for Lexer<'a> {
                                 break;
                             }
                             (Some(c1), _) => {
-                                self.pos += c1.len_utf8();
-                                self.column += 1;
+                                self.consume_char(c1);
                                 s.push(c1);
                                 nc1 = nc2;
                                 nc2 = chars.next();
@@ -124,30 +129,26 @@ impl<'a> Iterator for Lexer<'a> {
                     TokenContent::OnelineComment(s)
                 }
                 Some(c) if c == '*' => {
-                    self.pos += c.len_utf8();
-                    self.column += 1;
+                    self.consume_char(c);
                     let mut s = String::new();
                     let mut nc1 = chars.next();
                     let mut nc2 = chars.next();
                     loop {
                         match (nc1, nc2) {
                             (Some(c1), Some(c2)) if c1 == '*' && c2 == '/' => {
-                                self.pos += c1.len_utf8() + c2.len_utf8();
-                                self.column += 2;
+                                self.consume_char(c1);
+                                self.consume_char(c2);
                                 break;
                             }
                             (Some(c1), _) if c1 == '\n' => {
                                 s.push(c1);
-                                self.pos += c1.len_utf8();
-                                self.line += 1;
-                                self.column = 1;
+                                self.consume_char_newline();
                                 nc1 = nc2;
                                 nc2 = chars.next();
                             }
                             (Some(c1), _) => {
                                 s.push(c1);
-                                self.pos += c1.len_utf8();
-                                self.column += 1;
+                                self.consume_char(c1);
                                 nc1 = nc2;
                                 nc2 = chars.next();
                             }
@@ -165,6 +166,7 @@ impl<'a> Iterator for Lexer<'a> {
                 _ => TokenContent::Unknown,
             }
         } else {
+            self.consume_char(c);
             TokenContent::Unknown
         };
         Some(Token::new(line, column, content))
