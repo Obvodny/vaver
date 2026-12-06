@@ -1,58 +1,30 @@
-#[derive(Debug, Clone, PartialEq)]
-pub enum TokenContent {
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub enum TokenKind {
     Newline,
     EscapedNewline,
-    Space(String),
-    OnelineComment(String),
-    BlockComment(String),
+    Space,
+    OnelineComment,
+    BlockComment,
     Unknown,
     UnfinishedEscape,
     UnfinishedBlockComment,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 pub struct Token {
-    pub line: usize,
-    pub column: usize,
-    pub content: TokenContent,
-}
-
-impl Token {
-    pub const fn new(line: usize, column: usize, content: TokenContent) -> Self {
-        Self {
-            line,
-            column,
-            content,
-        }
-    }
+    pub kind: TokenKind,
+    pub start: usize,
+    pub end: usize,
 }
 
 pub struct Lexer<'a> {
     text: &'a str,
     pos: usize,
-    line: usize,
-    column: usize,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(text: &'a str) -> Self {
-        Self {
-            text: text,
-            pos: 0,
-            line: 1,
-            column: 1,
-        }
-    }
-
-    fn consume_char(&mut self, c: char) {
-        self.pos += c.len_utf8();
-        self.column += 1
-    }
-
-    fn consume_char_newline(&mut self) {
-        self.pos += '\n'.len_utf8();
-        self.line += 1;
-        self.column = 1
+        Self { text: text, pos: 0 }
     }
 }
 
@@ -60,51 +32,44 @@ impl<'a> Iterator for Lexer<'a> {
     type Item = Token;
 
     fn next(&mut self) -> Option<Token> {
-        let line = self.line;
-        let column = self.column;
-
+        let start = self.pos;
         let mut chars = self.text[self.pos..].chars();
 
         let c = chars.next()?;
-
-        let content = if c == '\n' {
-            self.consume_char_newline();
-            TokenContent::Newline
+        let kind = if c == '\n' {
+            self.pos += '\n'.len_utf8();
+            TokenKind::Newline
         } else if c == '\\' {
-            self.consume_char(c);
+            self.pos += c.len_utf8();
             match chars.next() {
                 Some(c) if c == '\n' => {
-                    self.consume_char_newline();
-                    TokenContent::EscapedNewline
+                    self.pos += c.len_utf8();
+                    TokenKind::EscapedNewline
                 }
                 Some(_) => {
-                    self.consume_char(c);
-                    TokenContent::Unknown
+                    self.pos += c.len_utf8();
+                    TokenKind::Unknown
                 }
-                None => TokenContent::UnfinishedEscape,
+                None => TokenKind::UnfinishedEscape,
             }
         } else if c.is_whitespace() && c != '\n' {
-            self.consume_char(c);
-            let mut s = String::new();
-            s.push(c);
+            self.pos += c.len_utf8();
             loop {
                 match chars.next() {
                     Some(c) if c.is_whitespace() && c != '\n' => {
-                        self.consume_char(c);
-                        s.push(c);
+                        self.pos += c.len_utf8();
                     }
                     _ => {
                         break;
                     }
                 }
             }
-            TokenContent::Space(s)
+            TokenKind::Space
         } else if c == '/' {
-            self.consume_char(c);
+            self.pos += c.len_utf8();
             match chars.next() {
                 Some(c) if c == '/' => {
-                    self.consume_char(c);
-                    let mut s = String::new();
+                    self.pos += c.len_utf8();
                     let mut nc1 = chars.next();
                     let mut nc2 = chars.next();
                     loop {
@@ -116,8 +81,7 @@ impl<'a> Iterator for Lexer<'a> {
                                 break;
                             }
                             (Some(c1), _) => {
-                                self.consume_char(c1);
-                                s.push(c1);
+                                self.pos += c1.len_utf8();
                                 nc1 = nc2;
                                 nc2 = chars.next();
                             }
@@ -126,29 +90,25 @@ impl<'a> Iterator for Lexer<'a> {
                             }
                         }
                     }
-                    TokenContent::OnelineComment(s)
+                    TokenKind::OnelineComment
                 }
                 Some(c) if c == '*' => {
-                    self.consume_char(c);
-                    let mut s = String::new();
+                    self.pos += c.len_utf8();
                     let mut nc1 = chars.next();
                     let mut nc2 = chars.next();
                     loop {
                         match (nc1, nc2) {
                             (Some(c1), Some(c2)) if c1 == '*' && c2 == '/' => {
-                                self.consume_char(c1);
-                                self.consume_char(c2);
+                                self.pos += c1.len_utf8() + c2.len_utf8();
                                 break;
                             }
                             (Some(c1), _) if c1 == '\n' => {
-                                s.push(c1);
-                                self.consume_char_newline();
+                                self.pos += c1.len_utf8();
                                 nc1 = nc2;
                                 nc2 = chars.next();
                             }
                             (Some(c1), _) => {
-                                s.push(c1);
-                                self.consume_char(c1);
+                                self.pos += c1.len_utf8();
                                 nc1 = nc2;
                                 nc2 = chars.next();
                             }
@@ -158,31 +118,33 @@ impl<'a> Iterator for Lexer<'a> {
                         }
                     }
                     if let None = nc1 {
-                        TokenContent::UnfinishedBlockComment
+                        TokenKind::UnfinishedBlockComment
                     } else {
-                        TokenContent::BlockComment(s)
+                        TokenKind::BlockComment
                     }
                 }
-                _ => TokenContent::Unknown,
+                _ => TokenKind::Unknown,
             }
         } else {
-            self.consume_char(c);
-            TokenContent::Unknown
+            self.pos += c.len_utf8();
+            TokenKind::Unknown
         };
-        Some(Token::new(line, column, content))
+
+        let end = self.pos;
+        Some(Token { kind, start, end })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use TokenContent::*;
+    use TokenKind::*;
 
-    fn test_lex(text: &str, expects: impl IntoIterator<Item = (usize, usize, TokenContent)>) {
+    fn test_lex(text: &str, expects: impl IntoIterator<Item = (TokenKind, usize, usize)>) {
         let tokens: Vec<Token> = Lexer::new(text).collect();
         let expects: Vec<_> = expects
             .into_iter()
-            .map(|(line, column, content)| Token::new(line, column, content))
+            .map(|(kind, start, end)| Token { kind, start, end })
             .collect();
 
         let diverge = tokens
@@ -209,49 +171,19 @@ mod tests {
 
     #[test]
     fn lex_newline() {
-        test_lex("\n", [(1, 1, Newline)]);
-    }
-
-    #[test]
-    fn lex_newline_2() {
-        test_lex("\n\n", [(1, 1, Newline), (2, 1, Newline)]);
-    }
-
-    #[test]
-    fn lex_newline_3() {
-        test_lex(
-            "\n\n\n",
-            [(1, 1, Newline), (2, 1, Newline), (3, 1, Newline)],
-        );
+        test_lex("\n", [(Newline, 0, 1)]);
     }
 
     #[test]
     fn lex_escaped_newline() {
-        test_lex("\\\n", [(1, 1, EscapedNewline)]);
-    }
-
-    #[test]
-    fn lex_escaped_newline_2() {
-        test_lex("\\\n\\\n", [(1, 1, EscapedNewline), (2, 1, EscapedNewline)]);
-    }
-
-    #[test]
-    fn lex_escaped_newline_3() {
-        test_lex(
-            "\\\n\\\n\\\n",
-            [
-                (1, 1, EscapedNewline),
-                (2, 1, EscapedNewline),
-                (3, 1, EscapedNewline),
-            ],
-        );
+        test_lex("\\\n", [(EscapedNewline, 0, 2)]);
     }
 
     #[test]
     fn lex_newline_mix_escaped_newline() {
         test_lex(
             "\n\\\n\n",
-            [(1, 1, Newline), (2, 1, EscapedNewline), (3, 1, Newline)],
+            [(Newline, 0, 1), (EscapedNewline, 1, 3), (Newline, 3, 4)],
         );
     }
 
@@ -260,16 +192,16 @@ mod tests {
         test_lex(
             "\\\n\n\\\n",
             [
-                (1, 1, EscapedNewline),
-                (2, 1, Newline),
-                (3, 1, EscapedNewline),
+                (EscapedNewline, 0, 2),
+                (Newline, 2, 3),
+                (EscapedNewline, 3, 5),
             ],
         );
     }
 
     #[test]
     fn lex_space() {
-        test_lex(" \t", [(1, 1, Space(" \t".into()))]);
+        test_lex(" \t", [(Space, 0, 2)]);
     }
 
     #[test]
@@ -277,11 +209,11 @@ mod tests {
         test_lex(
             " \t \n    \\\n\t\t\t",
             [
-                (1, 1, Space(" \t ".into())),
-                (1, 4, Newline),
-                (2, 1, Space("    ".into())),
-                (2, 5, EscapedNewline),
-                (3, 1, Space("\t\t\t".into())),
+                (Space, 0, 3),
+                (Newline, 3, 4),
+                (Space, 4, 8),
+                (EscapedNewline, 8, 10),
+                (Space, 10, 13),
             ],
         );
     }
@@ -301,23 +233,23 @@ mod tests {
         test_lex(
             text,
             [
-                (1, 1, OnelineComment(" test for oneline comments".into())),
-                (1, 29, Newline),
-                (2, 1, OnelineComment("".into())),
-                (2, 3, Newline),
-                (3, 1, Space("    ".into())),
-                (3, 5, OnelineComment(" comment in line".into())),
-                (3, 23, Newline),
-                (4, 1, Space("    ".into())),
-                (4, 5, EscapedNewline),
-                (5, 1, Space("    ".into())),
-                (5, 5, OnelineComment(" comment in macro".into())),
-                (5, 24, EscapedNewline),
-                (6, 1, Space("    ".into())),
-                (6, 5, OnelineComment("".into())),
-                (6, 7, EscapedNewline),
-                (7, 1, Newline),
-                (8, 1, OnelineComment(" comment finished by EOF".into())),
+                (OnelineComment, 0, 28),
+                (Newline, 28, 29),
+                (OnelineComment, 29, 31),
+                (Newline, 31, 32),
+                (Space, 32, 36),
+                (OnelineComment, 36, 54),
+                (Newline, 54, 55),
+                (Space, 55, 59),
+                (EscapedNewline, 59, 61),
+                (Space, 61, 65),
+                (OnelineComment, 65, 84),
+                (EscapedNewline, 84, 86),
+                (Space, 86, 90),
+                (OnelineComment, 90, 92),
+                (EscapedNewline, 92, 94),
+                (Newline, 94, 95),
+                (OnelineComment, 95, 121),
             ],
         );
     }
@@ -340,34 +272,34 @@ mod tests {
         test_lex(
             text,
             [
-                (1, 1, BlockComment(" test for block comments ".into())),
-                (1, 30, Newline),
-                (2, 1, BlockComment("".into())),
-                (2, 5, OnelineComment(" side by side".into())),
-                (2, 20, Newline),
-                (3, 1, Space("    ".into())),
-                (3, 5, BlockComment(" this has two\n    lines***".into())),
-                (4, 15, EscapedNewline),
-                (5, 1, Space("    ".into())),
-                (5, 5, OnelineComment(" no nested /* comments */".into())),
-                (5, 32, Newline),
-                (6, 1, Space("    ".into())),
-                (6, 5, BlockComment(" no nested // comments ".into())),
-                (6, 32, Newline),
-                (7, 1, Space("    ".into())),
-                (7, 5, BlockComment(" no nested /* comments ".into())),
-                (7, 32, Newline),
-                (8, 1, Space("    ".into())),
-                (8, 5, BlockComment(" also no \\\n  *".into())),
-                (9, 6, OnelineComment("".into())),
-                (9, 8, Newline),
-                (10, 1, UnfinishedBlockComment),
+                (BlockComment, 0, 29),
+                (Newline, 29, 30),
+                (BlockComment, 30, 34),
+                (OnelineComment, 34, 49),
+                (Newline, 49, 50),
+                (Space, 50, 54),
+                (BlockComment, 54, 84),
+                (EscapedNewline, 84, 86),
+                (Space, 86, 90),
+                (OnelineComment, 90, 117),
+                (Newline, 117, 118),
+                (Space, 118, 122),
+                (BlockComment, 122, 149),
+                (Newline, 149, 150),
+                (Space, 150, 154),
+                (BlockComment, 154, 181),
+                (Newline, 181, 182),
+                (Space, 182, 186),
+                (BlockComment, 186, 204),
+                (OnelineComment, 204, 206),
+                (Newline, 206, 207),
+                (UnfinishedBlockComment, 207, 240),
             ],
         );
     }
 
     #[test]
     fn lex_unfinished_escape() {
-        test_lex("\\", [(1, 1, UnfinishedEscape)]);
+        test_lex("\\", [(UnfinishedEscape, 0, 1)]);
     }
 }
