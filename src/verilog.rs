@@ -8,6 +8,7 @@ pub enum TokenKind {
     OnelineComment,
     BlockComment,
     String,
+    SimpleIdentifier,
     Unknown,
     UnfinishedEscape,
     UnfinishedBlockComment,
@@ -149,6 +150,18 @@ impl<'a> Iterator for Lexer<'a> {
                     }
                     (None, _) => {
                         break TokenKind::UnfinishedString;
+                    }
+                }
+            }
+        } else if c.is_alphabetic() || c == '_' {
+            self.pos += c.len_utf8();
+            loop {
+                match chars.next() {
+                    Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
+                        self.pos += c.len_utf8();
+                    }
+                    _ => {
+                        break TokenKind::SimpleIdentifier;
                     }
                 }
             }
@@ -371,6 +384,36 @@ mod tests {
                 (Newline, "\n"),
                 (Space, "    "),
                 (UnfinishedString, "\" Unfinished string"),
+            ],
+        )
+    }
+
+    #[test]
+    fn lex_simple_identifier() {
+        let text = concat![
+            "busa_index\n",
+            "    shiftreg_a T _\n",
+            "n$657 _bus3\n",
+            "    汉语_标识符$$$__$utf8",
+        ];
+        test_lex(
+            text,
+            [
+                (SimpleIdentifier, "busa_index"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (SimpleIdentifier, "shiftreg_a"),
+                (Space, " "),
+                (SimpleIdentifier, "T"),
+                (Space, " "),
+                (SimpleIdentifier, "_"),
+                (Newline, "\n"),
+                (SimpleIdentifier, "n$657"),
+                (Space, " "),
+                (SimpleIdentifier, "_bus3"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (SimpleIdentifier, "汉语_标识符$$$__$utf8"),
             ],
         )
     }
