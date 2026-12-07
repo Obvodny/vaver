@@ -1,4 +1,6 @@
-#[derive(Debug, Copy, Clone, PartialEq)]
+use std;
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum TokenKind {
     Newline,
     EscapedNewline,
@@ -12,11 +14,10 @@ pub enum TokenKind {
     UnfinishedString,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Token {
     pub kind: TokenKind,
-    pub start: usize,
-    pub end: usize,
+    pub span: std::ops::Range<usize>,
 }
 
 pub struct Lexer<'a> {
@@ -156,8 +157,8 @@ impl<'a> Iterator for Lexer<'a> {
             TokenKind::Unknown
         };
 
-        let end = self.pos;
-        Some(Token { kind, start, end })
+        let span = start..self.pos;
+        Some(Token { kind, span })
     }
 }
 
@@ -175,10 +176,10 @@ mod tests {
             .into_iter()
             .map(|(kind, frag)| {
                 let start = pos;
-                let end = pos + frag.len();
-                pos = end;
+                pos = pos + frag.len();
+                let span = start..pos;
                 sanity.push(frag);
-                Token { kind, start, end }
+                Token { kind, span }
             })
             .collect();
 
