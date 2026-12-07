@@ -171,12 +171,27 @@ mod tests {
     use super::*;
     use TokenKind::*;
 
-    fn test_lex(text: &str, expects: impl IntoIterator<Item = (TokenKind, usize, usize)>) {
+    fn test_lex<'a>(text: &str, expects: impl IntoIterator<Item = (TokenKind, &'a str)>) {
         let tokens: Vec<Token> = Lexer::new(text).collect();
-        let expects: Vec<_> = expects
+
+        let mut pos = 0usize;
+        let mut sanity: Vec<&str> = Vec::new();
+        let expects: Vec<Token> = expects
             .into_iter()
-            .map(|(kind, start, end)| Token { kind, start, end })
+            .map(|(kind, frag)| {
+                let start = pos;
+                let end = pos + frag.len();
+                pos = end;
+                sanity.push(frag);
+                Token { kind, start, end }
+            })
             .collect();
+
+        assert_eq!(
+            sanity.concat(),
+            text,
+            "concatenated expects fragments do not match input text"
+        );
 
         let diverge = tokens
             .iter()
@@ -202,19 +217,19 @@ mod tests {
 
     #[test]
     fn lex_newline() {
-        test_lex("\n", [(Newline, 0, 1)]);
+        test_lex("\n", [(Newline, "\n")]);
     }
 
     #[test]
     fn lex_escaped_newline() {
-        test_lex("\\\n", [(EscapedNewline, 0, 2)]);
+        test_lex("\\\n", [(EscapedNewline, "\\\n")]);
     }
 
     #[test]
     fn lex_newline_mix_escaped_newline() {
         test_lex(
             "\n\\\n\n",
-            [(Newline, 0, 1), (EscapedNewline, 1, 3), (Newline, 3, 4)],
+            [(Newline, "\n"), (EscapedNewline, "\\\n"), (Newline, "\n")],
         );
     }
 
@@ -223,16 +238,16 @@ mod tests {
         test_lex(
             "\\\n\n\\\n",
             [
-                (EscapedNewline, 0, 2),
-                (Newline, 2, 3),
-                (EscapedNewline, 3, 5),
+                (EscapedNewline, "\\\n"),
+                (Newline, "\n"),
+                (EscapedNewline, "\\\n"),
             ],
         );
     }
 
     #[test]
     fn lex_space() {
-        test_lex(" \t", [(Space, 0, 2)]);
+        test_lex(" \t", [(Space, " \t")]);
     }
 
     #[test]
@@ -240,11 +255,11 @@ mod tests {
         test_lex(
             " \t \n    \\\n\t\t\t",
             [
-                (Space, 0, 3),
-                (Newline, 3, 4),
-                (Space, 4, 8),
-                (EscapedNewline, 8, 10),
-                (Space, 10, 13),
+                (Space, " \t "),
+                (Newline, "\n"),
+                (Space, "    "),
+                (EscapedNewline, "\\\n"),
+                (Space, "\t\t\t"),
             ],
         );
     }
@@ -264,23 +279,23 @@ mod tests {
         test_lex(
             text,
             [
-                (OnelineComment, 0, 28),
-                (Newline, 28, 29),
-                (OnelineComment, 29, 31),
-                (Newline, 31, 32),
-                (Space, 32, 36),
-                (OnelineComment, 36, 54),
-                (Newline, 54, 55),
-                (Space, 55, 59),
-                (EscapedNewline, 59, 61),
-                (Space, 61, 65),
-                (OnelineComment, 65, 84),
-                (EscapedNewline, 84, 86),
-                (Space, 86, 90),
-                (OnelineComment, 90, 92),
-                (EscapedNewline, 92, 94),
-                (Newline, 94, 95),
-                (OnelineComment, 95, 121),
+                (OnelineComment, "// test for oneline comments"),
+                (Newline, "\n"),
+                (OnelineComment, "//"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (OnelineComment, "// comment in line"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (EscapedNewline, "\\\n"),
+                (Space, "    "),
+                (OnelineComment, "// comment in macro"),
+                (EscapedNewline, "\\\n"),
+                (Space, "    "),
+                (OnelineComment, "//"),
+                (EscapedNewline, "\\\n"),
+                (Newline, "\n"),
+                (OnelineComment, "// comment finished by EOF"),
             ],
         );
     }
@@ -303,28 +318,28 @@ mod tests {
         test_lex(
             text,
             [
-                (BlockComment, 0, 29),
-                (Newline, 29, 30),
-                (BlockComment, 30, 34),
-                (OnelineComment, 34, 49),
-                (Newline, 49, 50),
-                (Space, 50, 54),
-                (BlockComment, 54, 84),
-                (EscapedNewline, 84, 86),
-                (Space, 86, 90),
-                (OnelineComment, 90, 117),
-                (Newline, 117, 118),
-                (Space, 118, 122),
-                (BlockComment, 122, 149),
-                (Newline, 149, 150),
-                (Space, 150, 154),
-                (BlockComment, 154, 181),
-                (Newline, 181, 182),
-                (Space, 182, 186),
-                (BlockComment, 186, 204),
-                (OnelineComment, 204, 206),
-                (Newline, 206, 207),
-                (UnfinishedBlockComment, 207, 240),
+                (BlockComment, "/* test for block comments */"),
+                (Newline, "\n"),
+                (BlockComment, "/**/"),
+                (OnelineComment, "// side by side"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (BlockComment, "/* this has two\n    lines****/"),
+                (EscapedNewline, "\\\n"),
+                (Space, "    "),
+                (OnelineComment, "// no nested /* comments */"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (BlockComment, "/* no nested // comments */"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (BlockComment, "/* no nested /* comments */"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (BlockComment, "/* also no \\\n  **/"),
+                (OnelineComment, "//"),
+                (Newline, "\n"),
+                (UnfinishedBlockComment, "/* unfinished block comment/* end"),
             ],
         );
     }
@@ -343,29 +358,29 @@ mod tests {
         test_lex(
             text,
             [
-                (OnelineComment, 0, 18),
-                (Newline, 18, 19),
-                (Space, 19, 23),
-                (String, 23, 31),
-                (Newline, 31, 32),
-                (Space, 32, 36),
-                (String, 36, 63),
-                (Newline, 63, 64),
-                (Space, 64, 68),
-                (String, 68, 76),
-                (String, 76, 78),
-                (String, 78, 111),
-                (Newline, 111, 112),
-                (String, 112, 140),
-                (Newline, 140, 141),
-                (Space, 141, 145),
-                (UnfinishedString, 145, 164),
+                (OnelineComment, "// test for string"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (String, "\"String\""),
+                (Newline, "\n"),
+                (Space, "    "),
+                (String, "\"String with \\t\\n\\\" escape\""),
+                (Newline, "\n"),
+                (Space, "    "),
+                (String, "\"String\""),
+                (String, "\"\""),
+                (String, "\" String with\n    multiple lines\""),
+                (Newline, "\n"),
+                (String, "\" accept unknown escape \\w \""),
+                (Newline, "\n"),
+                (Space, "    "),
+                (UnfinishedString, "\" Unfinished string"),
             ],
         )
     }
 
     #[test]
     fn lex_unfinished_escape() {
-        test_lex("\\", [(UnfinishedEscape, 0, 1)]);
+        test_lex("\\", [(UnfinishedEscape, "\\")]);
     }
 }
