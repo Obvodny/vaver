@@ -102,7 +102,7 @@ impl<'a> Iterator for Lexer<'a> {
                         match (nc1, nc2) {
                             (Some(c1), Some(c2)) if c1 == '*' && c2 == '/' => {
                                 self.pos += c1.len_utf8() + c2.len_utf8();
-                                break;
+                                break TokenKind::BlockComment;
                             }
                             (Some(c1), _) if c1 == '\n' => {
                                 self.pos += c1.len_utf8();
@@ -115,14 +115,9 @@ impl<'a> Iterator for Lexer<'a> {
                                 nc2 = chars.next();
                             }
                             (None, _) => {
-                                break;
+                                break TokenKind::UnfinishedBlockComment;
                             }
                         }
-                    }
-                    if let None = nc1 {
-                        TokenKind::UnfinishedBlockComment
-                    } else {
-                        TokenKind::BlockComment
                     }
                 }
                 _ => TokenKind::Unknown,
