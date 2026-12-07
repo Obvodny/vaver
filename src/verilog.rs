@@ -5,9 +5,11 @@ pub enum TokenKind {
     Space,
     OnelineComment,
     BlockComment,
+    String,
     Unknown,
     UnfinishedEscape,
     UnfinishedBlockComment,
+    UnfinishedString,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -124,6 +126,35 @@ impl<'a> Iterator for Lexer<'a> {
                     }
                 }
                 _ => TokenKind::Unknown,
+            }
+        } else if c == '"' {
+            self.pos += c.len_utf8();
+            let mut nc1 = chars.next();
+            let mut nc2 = chars.next();
+            loop {
+                match (nc1, nc2) {
+                    (Some(c1), Some(c2)) if c1 == '\\' => {
+                        self.pos += c1.len_utf8() + c2.len_utf8();
+                        nc1 = chars.next();
+                        nc2 = chars.next();
+                    }
+                    (Some(c1), None) if c1 == '\\' => {
+                        self.pos += c1.len_utf8();
+                        break TokenKind::UnfinishedString;
+                    }
+                    (Some(c1), _) if c1 == '"' => {
+                        self.pos += c1.len_utf8();
+                        break TokenKind::String;
+                    }
+                    (Some(c1), _) => {
+                        self.pos += c1.len_utf8();
+                        nc1 = nc2;
+                        nc2 = chars.next();
+                    }
+                    (None, _) => {
+                        break TokenKind::UnfinishedString;
+                    }
+                }
             }
         } else {
             self.pos += c.len_utf8();
@@ -296,6 +327,41 @@ mod tests {
                 (UnfinishedBlockComment, 207, 240),
             ],
         );
+    }
+
+    #[test]
+    fn lex_string() {
+        let text = concat![
+            "// test for string\n",
+            "    \"String\"\n",
+            "    \"String with \\t\\n\\\" escape\"\n",
+            "    \"String\"\"\"\" String with\n",
+            "    multiple lines\"\n",
+            "\" accept unknown escape \\w \"\n",
+            "    \" Unfinished string",
+        ];
+        test_lex(
+            text,
+            [
+                (OnelineComment, 0, 18),
+                (Newline, 18, 19),
+                (Space, 19, 23),
+                (String, 23, 31),
+                (Newline, 31, 32),
+                (Space, 32, 36),
+                (String, 36, 63),
+                (Newline, 63, 64),
+                (Space, 64, 68),
+                (String, 68, 76),
+                (String, 76, 78),
+                (String, 78, 111),
+                (Newline, 111, 112),
+                (String, 112, 140),
+                (Newline, 140, 141),
+                (Space, 141, 145),
+                (UnfinishedString, 145, 164),
+            ],
+        )
     }
 
     #[test]
