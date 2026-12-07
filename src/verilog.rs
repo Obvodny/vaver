@@ -9,7 +9,9 @@ pub enum TokenKind {
     BlockComment,
     String,
     SimpleIdentifier,
+    EscapedIdentifier,
     Unknown,
+    EmptyEscape,
     UnfinishedEscape,
     UnfinishedBlockComment,
     UnfinishedString,
@@ -50,9 +52,19 @@ impl<'a> Iterator for Lexer<'a> {
                     self.pos += c.len_utf8();
                     TokenKind::EscapedNewline
                 }
-                Some(_) => {
+                Some(c) if c.is_whitespace() => TokenKind::EmptyEscape,
+                Some(c) => {
                     self.pos += c.len_utf8();
-                    TokenKind::Unknown
+                    loop {
+                        match chars.next() {
+                            Some(c) if !c.is_whitespace() => {
+                                self.pos += c.len_utf8();
+                            }
+                            _ => {
+                                break TokenKind::EscapedIdentifier;
+                            }
+                        }
+                    }
                 }
                 None => TokenKind::UnfinishedEscape,
             }
@@ -413,6 +425,42 @@ mod tests {
                 (Newline, "\n"),
                 (Space, "    "),
                 (SimpleIdentifier, "汉语_标识符$$$__$utf8"),
+            ],
+        )
+    }
+
+    #[test]
+    fn lex_escaped_identifier() {
+        let text = concat![
+            "\\busa+index\n",
+            "    \\-clock \\module\n",
+            "\\***error-condition***\n",
+            "    \\线网1/\\线网2\t\\\\{a,b}\n",
+            " \\ \n",
+            "\\a*(b+c)",
+        ];
+        test_lex(
+            text,
+            [
+                (EscapedIdentifier, "\\busa+index"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (EscapedIdentifier, "\\-clock"),
+                (Space, " "),
+                (EscapedIdentifier, "\\module"),
+                (Newline, "\n"),
+                (EscapedIdentifier, "\\***error-condition***"),
+                (Newline, "\n"),
+                (Space, "    "),
+                (EscapedIdentifier, "\\线网1/\\线网2"),
+                (Space, "\t"),
+                (EscapedIdentifier, "\\\\{a,b}"),
+                (Newline, "\n"),
+                (Space, " "),
+                (EmptyEscape, "\\"),
+                (Space, " "),
+                (Newline, "\n"),
+                (EscapedIdentifier, "\\a*(b+c)"),
             ],
         )
     }
