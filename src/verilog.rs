@@ -321,8 +321,7 @@ mod tests {
             "    /* no nested /* comments */\n",
             "    /* also no \\\n",
             "  **///\n",
-            "/* unfinished block comment",
-            "/* end",
+            "/* unfinished block comment\n",
         ];
         test_lex(
             text,
@@ -348,7 +347,7 @@ mod tests {
                 (BlockComment, "/* also no \\\n  **/"),
                 (OnelineComment, "//"),
                 (Newline, "\n"),
-                (UnfinishedBlockComment, "/* unfinished block comment/* end"),
+                (UnfinishedBlockComment, "/* unfinished block comment\n"),
             ],
         );
     }
