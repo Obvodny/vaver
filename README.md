@@ -1,6 +1,6 @@
 # Vaver
 
-Vaver is a Verilog parser.
+Vaver is a Verilog parser (under active development).
 
 ## License
 
