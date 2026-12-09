@@ -354,3 +354,49 @@ fn system_procedures_table_is_in_sync() {
         );
     }
 }
+
+#[test]
+fn lex_compiler_directives() {
+    test_lex("`define", [(CdDefine, "`define")]);
+    test_lex("`include", [(CdInclude, "`include")]);
+    test_lex("`timescale", [(CdTimescale, "`timescale")]);
+    test_lex("`MY_MACRO", [(Macro, "`MY_MACRO")]);
+    test_lex("`define_macro", [(Macro, "`define_macro")]);
+    test_lex("`", [(Unknown, "`")]);
+}
+
+#[test]
+fn lex_compiler_directive_keyword_collision() {
+    test_lex(
+        "else `else\nifdef `ifdef endcelldefine `endcelldefine",
+        [
+            (KwElse, "else"),
+            (Space, " "),
+            (CdElse, "`else"),
+            (Newline, "\n"),
+            (SimpleIdentifier, "ifdef"),
+            (Space, " "),
+            (CdIfdef, "`ifdef"),
+            (Space, " "),
+            (SimpleIdentifier, "endcelldefine"),
+            (Space, " "),
+            (CdEndcelldefine, "`endcelldefine"),
+        ],
+    );
+}
+
+#[test]
+fn compiler_directives_table_is_in_sync() {
+    let directives: Vec<&str> = include_str!("tests/compiler_directives.txt")
+        .lines()
+        .filter(|l| !l.is_empty())
+        .collect();
+    assert_eq!(directives.len(), 19);
+    for name in directives {
+        assert_ne!(
+            match_compiler_directive(name),
+            Macro,
+            "compiler directive `{name}` missing from match_compiler_directive"
+        );
+    }
+}

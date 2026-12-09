@@ -10,6 +10,7 @@ pub enum TokenKind {
     String,
     SimpleIdentifier,
     EscapedIdentifier,
+    Macro,
 
     // Warnings for Lexer
     NonstandardSystemProcedure,
@@ -146,6 +147,27 @@ pub enum TokenKind {
     KwWor,
     KwXnor,
     KwXor,
+
+    // Compiler Directives
+    CdBeginKeywords,
+    CdCelldefine,
+    CdDefaultNettype,
+    CdDefine,
+    CdElse,
+    CdElsif,
+    CdEndKeywords,
+    CdEndcelldefine,
+    CdEndif,
+    CdIfdef,
+    CdIfndef,
+    CdInclude,
+    CdLine,
+    CdNounconnectedDrive,
+    CdPragma,
+    CdResetall,
+    CdTimescale,
+    CdUnconnectedDrive,
+    CdUndef,
 
     // System Procedure (System tasks and functions)
     SpDisplay,
@@ -433,6 +455,24 @@ impl<'a> Iterator for Lexer<'a> {
                 }
             }
             match_keyword(&self.text[start..self.pos])
+        } else if c == '`' {
+            self.pos += c.len_utf8();
+            match chars.next() {
+                Some(c) if c.is_alphabetic() || c == '_' => {
+                    self.pos += c.len_utf8();
+                    loop {
+                        match chars.next() {
+                            Some(c) if c.is_alphanumeric() || c == '_' => {
+                                self.pos += c.len_utf8();
+                            }
+                            _ => {
+                                break match_compiler_directive(&self.text[start + 1..self.pos]);
+                            }
+                        }
+                    }
+                }
+                _ => TokenKind::Unknown,
+            }
         } else if c == '$' {
             self.pos += c.len_utf8();
             loop {
@@ -711,6 +751,31 @@ fn match_system_procedure(s: &str) -> TokenKind {
         "$acosh" => TokenKind::SpAcosh,
         "$atanh" => TokenKind::SpAtanh,
         _ => TokenKind::NonstandardSystemProcedure,
+    }
+}
+
+fn match_compiler_directive(s: &str) -> TokenKind {
+    match s {
+        "begin_keywords" => TokenKind::CdBeginKeywords,
+        "celldefine" => TokenKind::CdCelldefine,
+        "default_nettype" => TokenKind::CdDefaultNettype,
+        "define" => TokenKind::CdDefine,
+        "else" => TokenKind::CdElse,
+        "elsif" => TokenKind::CdElsif,
+        "end_keywords" => TokenKind::CdEndKeywords,
+        "endcelldefine" => TokenKind::CdEndcelldefine,
+        "endif" => TokenKind::CdEndif,
+        "ifdef" => TokenKind::CdIfdef,
+        "ifndef" => TokenKind::CdIfndef,
+        "include" => TokenKind::CdInclude,
+        "line" => TokenKind::CdLine,
+        "nounconnected_drive" => TokenKind::CdNounconnectedDrive,
+        "pragma" => TokenKind::CdPragma,
+        "resetall" => TokenKind::CdResetall,
+        "timescale" => TokenKind::CdTimescale,
+        "unconnected_drive" => TokenKind::CdUnconnectedDrive,
+        "undef" => TokenKind::CdUndef,
+        _ => TokenKind::Macro,
     }
 }
 
