@@ -169,7 +169,7 @@ pub enum TokenKind {
     CdUnconnectedDrive,
     CdUndef,
 
-    // System Procedure (System tasks and functions)
+    // System Procedures (System tasks and functions)
     SpDisplay,
     SpDisplayb,
     SpDisplayh,
