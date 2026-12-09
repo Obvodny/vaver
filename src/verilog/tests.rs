@@ -302,3 +302,55 @@ fn keywords_table_is_in_sync() {
         );
     }
 }
+
+#[test]
+fn lex_system_procedures() {
+    test_lex("$display", [(SpDisplay, "$display")]);
+    test_lex("$async$and$array", [(SpAsyncAndArray, "$async$and$array")]);
+    test_lex("$sdf_annotate", [(SpSdfAnnotate, "$sdf_annotate")]);
+    test_lex("$displaya", [(NonstandardSystemProcedure, "$displaya")]);
+    test_lex(
+        "$unknown_proc",
+        [(NonstandardSystemProcedure, "$unknown_proc")],
+    );
+}
+
+#[test]
+fn lex_system_procedure_keyword_collision() {
+    test_lex(
+        "signed $signed unsigned $unsigned realtime $realtime time $time",
+        [
+            (KwSigned, "signed"),
+            (Space, " "),
+            (SpSigned, "$signed"),
+            (Space, " "),
+            (KwUnsigned, "unsigned"),
+            (Space, " "),
+            (SpUnsigned, "$unsigned"),
+            (Space, " "),
+            (KwRealtime, "realtime"),
+            (Space, " "),
+            (SpRealtime, "$realtime"),
+            (Space, " "),
+            (KwTime, "time"),
+            (Space, " "),
+            (SpTime, "$time"),
+        ],
+    );
+}
+
+#[test]
+fn system_procedures_table_is_in_sync() {
+    let procedures: Vec<&str> = include_str!("tests/system_procedure.txt")
+        .lines()
+        .filter(|l| !l.is_empty())
+        .collect();
+    assert_eq!(procedures.len(), 122);
+    for name in procedures {
+        assert_ne!(
+            match_system_procedure(name),
+            NonstandardSystemProcedure,
+            "system procedure `{name}` missing from match_system_procedure"
+        );
+    }
+}
