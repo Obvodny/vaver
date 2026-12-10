@@ -1,0 +1,47 @@
+#[derive(Debug, Clone, PartialEq)]
+pub enum CompilerDirective {
+    BeginKeywords,
+    Celldefine,
+    DefaultNettype,
+    Define,
+    Else,
+    Elsif,
+    EndKeywords,
+    Endcelldefine,
+    Endif,
+    Ifdef,
+    Ifndef,
+    Include,
+    Line,
+    NounconnectedDrive,
+    Pragma,
+    Resetall,
+    Timescale,
+    UnconnectedDrive,
+    Undef,
+}
+
+pub fn match_compiler_directive(s: &str) -> Option<CompilerDirective> {
+    match s {
+        "begin_keywords" => Some(CompilerDirective::BeginKeywords),
+        "celldefine" => Some(CompilerDirective::Celldefine),
+        "default_nettype" => Some(CompilerDirective::DefaultNettype),
+        "define" => Some(CompilerDirective::Define),
+        "else" => Some(CompilerDirective::Else),
+        "elsif" => Some(CompilerDirective::Elsif),
+        "end_keywords" => Some(CompilerDirective::EndKeywords),
+        "endcelldefine" => Some(CompilerDirective::Endcelldefine),
+        "endif" => Some(CompilerDirective::Endif),
+        "ifdef" => Some(CompilerDirective::Ifdef),
+        "ifndef" => Some(CompilerDirective::Ifndef),
+        "include" => Some(CompilerDirective::Include),
+        "line" => Some(CompilerDirective::Line),
+        "nounconnected_drive" => Some(CompilerDirective::NounconnectedDrive),
+        "pragma" => Some(CompilerDirective::Pragma),
+        "resetall" => Some(CompilerDirective::Resetall),
+        "timescale" => Some(CompilerDirective::Timescale),
+        "unconnected_drive" => Some(CompilerDirective::UnconnectedDrive),
+        "undef" => Some(CompilerDirective::Undef),
+        _ => None,
+    }
+}

@@ -276,7 +276,7 @@ fn lex_escaped_identifier() {
 
 #[test]
 fn lex_keywords() {
-    test_lex("always", [(KwAlways, "always")]);
+    test_lex("always", [(Kw(Keyword::Always), "always")]);
     test_lex("alwaysa", [(SimpleIdentifier, "alwaysa")]);
     test_lex("Always", [(SimpleIdentifier, "Always")]);
     test_lex("\\always", [(EscapedIdentifier, "\\always")]);
@@ -295,9 +295,8 @@ fn keywords_table_is_in_sync() {
         .collect();
     assert_eq!(keywords.len(), 124);
     for kw in keywords {
-        assert_ne!(
-            match_keyword(kw),
-            SimpleIdentifier,
+        assert!(
+            match_keyword(kw).is_some(),
             "keyword `{kw}` missing from match_keyword"
         );
     }
@@ -305,9 +304,15 @@ fn keywords_table_is_in_sync() {
 
 #[test]
 fn lex_system_procedures() {
-    test_lex("$display", [(SpDisplay, "$display")]);
-    test_lex("$async$and$array", [(SpAsyncAndArray, "$async$and$array")]);
-    test_lex("$sdf_annotate", [(SpSdfAnnotate, "$sdf_annotate")]);
+    test_lex("$display", [(Sp(SystemProcedure::Display), "$display")]);
+    test_lex(
+        "$async$and$array",
+        [(Sp(SystemProcedure::AsyncAndArray), "$async$and$array")],
+    );
+    test_lex(
+        "$sdf_annotate",
+        [(Sp(SystemProcedure::SdfAnnotate), "$sdf_annotate")],
+    );
     test_lex("$displaya", [(NonstandardSystemProcedure, "$displaya")]);
     test_lex("$", [(EmptySystemProcedure, "$")]);
     test_lex(
@@ -321,21 +326,21 @@ fn lex_system_procedure_keyword_collision() {
     test_lex(
         "signed $signed unsigned $unsigned realtime $realtime time $time",
         [
-            (KwSigned, "signed"),
+            (Kw(Keyword::Signed), "signed"),
             (Space, " "),
-            (SpSigned, "$signed"),
+            (Sp(SystemProcedure::Signed), "$signed"),
             (Space, " "),
-            (KwUnsigned, "unsigned"),
+            (Kw(Keyword::Unsigned), "unsigned"),
             (Space, " "),
-            (SpUnsigned, "$unsigned"),
+            (Sp(SystemProcedure::Unsigned), "$unsigned"),
             (Space, " "),
-            (KwRealtime, "realtime"),
+            (Kw(Keyword::Realtime), "realtime"),
             (Space, " "),
-            (SpRealtime, "$realtime"),
+            (Sp(SystemProcedure::Realtime), "$realtime"),
             (Space, " "),
-            (KwTime, "time"),
+            (Kw(Keyword::Time), "time"),
             (Space, " "),
-            (SpTime, "$time"),
+            (Sp(SystemProcedure::Time), "$time"),
         ],
     );
 }
@@ -348,9 +353,8 @@ fn system_procedures_table_is_in_sync() {
         .collect();
     assert_eq!(procedures.len(), 122);
     for name in procedures {
-        assert_ne!(
-            match_system_procedure(name),
-            NonstandardSystemProcedure,
+        assert!(
+            match_system_procedure(name).is_some(),
             "system procedure `{name}` missing from match_system_procedure"
         );
     }
@@ -358,9 +362,12 @@ fn system_procedures_table_is_in_sync() {
 
 #[test]
 fn lex_compiler_directives() {
-    test_lex("`define", [(CdDefine, "`define")]);
-    test_lex("`include", [(CdInclude, "`include")]);
-    test_lex("`timescale", [(CdTimescale, "`timescale")]);
+    test_lex("`define", [(Cd(CompilerDirective::Define), "`define")]);
+    test_lex("`include", [(Cd(CompilerDirective::Include), "`include")]);
+    test_lex(
+        "`timescale",
+        [(Cd(CompilerDirective::Timescale), "`timescale")],
+    );
     test_lex("`MY_MACRO", [(Macro, "`MY_MACRO")]);
     test_lex("`define_macro", [(Macro, "`define_macro")]);
     test_lex("`", [(EmptyCompilerDirective, "`")]);
@@ -371,17 +378,17 @@ fn lex_compiler_directive_keyword_collision() {
     test_lex(
         "else `else\nifdef `ifdef endcelldefine `endcelldefine",
         [
-            (KwElse, "else"),
+            (Kw(Keyword::Else), "else"),
             (Space, " "),
-            (CdElse, "`else"),
+            (Cd(CompilerDirective::Else), "`else"),
             (Newline, "\n"),
             (SimpleIdentifier, "ifdef"),
             (Space, " "),
-            (CdIfdef, "`ifdef"),
+            (Cd(CompilerDirective::Ifdef), "`ifdef"),
             (Space, " "),
             (SimpleIdentifier, "endcelldefine"),
             (Space, " "),
-            (CdEndcelldefine, "`endcelldefine"),
+            (Cd(CompilerDirective::Endcelldefine), "`endcelldefine"),
         ],
     );
 }
@@ -394,9 +401,8 @@ fn compiler_directives_table_is_in_sync() {
         .collect();
     assert_eq!(directives.len(), 19);
     for name in directives {
-        assert_ne!(
-            match_compiler_directive(name),
-            Macro,
+        assert!(
+            match_compiler_directive(name).is_some(),
             "compiler directive `{name}` missing from match_compiler_directive"
         );
     }
