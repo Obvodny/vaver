@@ -309,6 +309,7 @@ fn lex_system_procedures() {
     test_lex("$async$and$array", [(SpAsyncAndArray, "$async$and$array")]);
     test_lex("$sdf_annotate", [(SpSdfAnnotate, "$sdf_annotate")]);
     test_lex("$displaya", [(NonstandardSystemProcedure, "$displaya")]);
+    test_lex("$", [(EmptySystemProcedure, "$")]);
     test_lex(
         "$unknown_proc",
         [(NonstandardSystemProcedure, "$unknown_proc")],

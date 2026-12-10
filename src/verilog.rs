@@ -21,6 +21,7 @@ pub enum TokenKind {
     UnfinishedEscape,
     UnfinishedBlockComment,
     UnfinishedString,
+    EmptySystemProcedure,
 
     // Keywords
     KwAlways,
@@ -475,17 +476,23 @@ impl<'a> Iterator for Lexer<'a> {
             }
         } else if c == '$' {
             self.pos += c.len_utf8();
-            loop {
-                match chars.next() {
-                    Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
-                        self.pos += c.len_utf8();
+            match chars.next() {
+                Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
+                    self.pos += c.len_utf8();
+                    loop {
+                        match chars.next() {
+                            Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
+                                self.pos += c.len_utf8();
+                            }
+                            _ => {
+                                break;
+                            }
+                        }
                     }
-                    _ => {
-                        break;
-                    }
+                    match_system_procedure(&self.text[start..self.pos])
                 }
+                _ => TokenKind::EmptySystemProcedure,
             }
-            match_system_procedure(&self.text[start..self.pos])
         } else {
             self.pos += c.len_utf8();
             TokenKind::Unknown
