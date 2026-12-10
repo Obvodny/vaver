@@ -22,6 +22,7 @@ pub enum TokenKind {
     UnfinishedBlockComment,
     UnfinishedString,
     EmptySystemProcedure,
+    EmptyCompilerDirective,
 
     // Keywords
     KwAlways,
@@ -472,7 +473,7 @@ impl<'a> Iterator for Lexer<'a> {
                         }
                     }
                 }
-                _ => TokenKind::Unknown,
+                _ => TokenKind::EmptyCompilerDirective,
             }
         } else if c == '$' {
             self.pos += c.len_utf8();

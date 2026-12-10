@@ -363,7 +363,7 @@ fn lex_compiler_directives() {
     test_lex("`timescale", [(CdTimescale, "`timescale")]);
     test_lex("`MY_MACRO", [(Macro, "`MY_MACRO")]);
     test_lex("`define_macro", [(Macro, "`define_macro")]);
-    test_lex("`", [(Unknown, "`")]);
+    test_lex("`", [(EmptyCompilerDirective, "`")]);
 }
 
 #[test]
