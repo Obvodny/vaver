@@ -283,6 +283,20 @@ fn lex_keywords() {
 }
 
 #[test]
+fn lex_simple_decimal_number() {
+    test_lex(
+        "1234 0 45678",
+        [
+            (SimpleDecimalNumber, "1234"),
+            (Space, " "),
+            (SimpleDecimalNumber, "0"),
+            (Space, " "),
+            (SimpleDecimalNumber, "45678"),
+        ],
+    );
+}
+
+#[test]
 fn lex_unfinished_escape() {
     test_lex("\\", [(UnfinishedEscape, "\\")]);
 }

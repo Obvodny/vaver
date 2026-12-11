@@ -19,6 +19,7 @@ pub enum TokenKind {
     SimpleIdentifier,
     EscapedIdentifier,
     Macro,
+    SimpleDecimalNumber,
 
     // Warnings for Lexer
     NonstandardSystemProcedure,
@@ -251,6 +252,19 @@ impl<'a> Iterator for Lexer<'a> {
                 }
                 _ => TokenKind::EmptySystemProcedure,
             }
+        } else if c.is_digit(10) {
+            self.pos += c.len_utf8();
+            loop {
+                match chars.next() {
+                    Some(c) if c.is_digit(10) => {
+                        self.pos += c.len_utf8();
+                    }
+                    _ => {
+                        break;
+                    }
+                }
+            }
+            TokenKind::SimpleDecimalNumber
         } else {
             self.pos += c.len_utf8();
             TokenKind::Unknown
