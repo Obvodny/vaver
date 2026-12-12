@@ -1,6 +1,6 @@
 # Vaver
 
-Vaver is a Verilog parser (under active development).
+Vaver aims to be an educational Verilog simulator. The project is still in the early stages of development, and work is currently focused on the Lexer and Parser.
 
 ## License
 
