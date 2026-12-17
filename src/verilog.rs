@@ -4,6 +4,9 @@ mod compiler_directive;
 mod keyword;
 mod system_procedure;
 
+#[cfg(test)]
+mod tests;
+
 use compiler_directive::{CompilerDirective, match_compiler_directive};
 use keyword::{Keyword, match_keyword};
 use system_procedure::{SystemProcedure, match_system_procedure};
@@ -274,6 +277,3 @@ impl<'a> Iterator for Lexer<'a> {
         Some(Token { kind, span })
     }
 }
-
-#[cfg(test)]
-mod tests;
