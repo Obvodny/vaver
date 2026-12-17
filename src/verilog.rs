@@ -35,6 +35,7 @@ pub enum TokenKind {
     UnfinishedString,
     EmptySystemProcedure,
     EmptyCompilerDirective,
+    WrongDecimalNumber,
 
     // Keywords
     Kw(Keyword),
@@ -257,17 +258,26 @@ impl<'a> Iterator for Lexer<'a> {
             }
         } else if c.is_digit(10) {
             self.pos += c.len_utf8();
+            let mut has_wrong_char = false;
             loop {
                 match chars.next() {
                     Some(c) if c.is_digit(10) => {
                         self.pos += c.len_utf8();
+                    }
+                    Some(c) if c.is_alphanumeric() => {
+                        self.pos += c.len_utf8();
+                        has_wrong_char = true;
                     }
                     _ => {
                         break;
                     }
                 }
             }
-            TokenKind::SimpleDecimalNumber
+            if has_wrong_char {
+                TokenKind::WrongDecimalNumber
+            } else {
+                TokenKind::SimpleDecimalNumber
+            }
         } else {
             self.pos += c.len_utf8();
             TokenKind::Unknown
