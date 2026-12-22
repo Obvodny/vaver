@@ -66,6 +66,32 @@ impl<'a> Lexer<'a> {
             pos: 0,
         }
     }
+
+    fn bump(&mut self) -> Option<char> {
+        let nc = self.chars.next();
+        if let Some(c) = nc {
+            self.pos += c.len_utf8();
+        }
+        nc
+    }
+
+    fn advance(&mut self) {
+        let nc = self.chars.next();
+        if let Some(c) = nc {
+            self.pos += c.len_utf8();
+        }
+    }
+
+    fn first(&self) -> Option<char> {
+        let mut chars = self.chars.clone();
+        chars.next()
+    }
+
+    fn second(&self) -> Option<char> {
+        let mut chars = self.chars.clone();
+        chars.next();
+        chars.next()
+    }
 }
 
 impl<'a> Iterator for Lexer<'a> {
@@ -73,142 +99,93 @@ impl<'a> Iterator for Lexer<'a> {
 
     fn next(&mut self) -> Option<Token> {
         let start = self.pos;
-        self.chars = self.text[self.pos..].chars();
 
-        let c = self.chars.next()?;
+        let c = self.bump()?;
+
         let kind = if c == '\n' {
-            self.pos += '\n'.len_utf8();
             TokenKind::Newline
         } else if c == '\\' {
-            self.pos += c.len_utf8();
-            match self.chars.next() {
+            match self.first() {
                 Some(c) if c == '\n' => {
-                    self.pos += c.len_utf8();
+                    self.advance();
                     TokenKind::EscapedNewline
                 }
                 Some(c) if c.is_whitespace() => TokenKind::EmptyEscape,
-                Some(c) => {
-                    self.pos += c.len_utf8();
-                    loop {
-                        match self.chars.next() {
-                            Some(c) if !c.is_whitespace() => {
-                                self.pos += c.len_utf8();
-                            }
-                            _ => {
-                                break TokenKind::EscapedIdentifier;
-                            }
+                Some(_) => {
+                    self.advance();
+                    while let Some(c) = self.first() {
+                        if !c.is_whitespace() {
+                            self.advance();
+                        } else {
+                            break;
                         }
                     }
+                    TokenKind::EscapedIdentifier
                 }
                 None => TokenKind::UnfinishedEscape,
             }
         } else if c.is_whitespace() && c != '\n' {
-            self.pos += c.len_utf8();
-            loop {
-                match self.chars.next() {
-                    Some(c) if c.is_whitespace() && c != '\n' => {
-                        self.pos += c.len_utf8();
-                    }
-                    _ => {
-                        break;
-                    }
+            while let Some(c) = self.first() {
+                if c.is_whitespace() && c != '\n' {
+                    self.advance();
+                } else {
+                    break;
                 }
             }
             TokenKind::Space
         } else if c == '/' {
-            self.pos += c.len_utf8();
-            match self.chars.next() {
+            match self.first() {
                 Some(c) if c == '/' => {
-                    self.pos += c.len_utf8();
-                    let mut nc1 = self.chars.next();
-                    let mut nc2 = self.chars.next();
+                    self.advance();
                     loop {
-                        match (nc1, nc2) {
-                            (Some(c1), _) if c1 == '\n' => {
-                                break;
-                            }
-                            (Some(c1), Some(c2)) if c1 == '\\' && c2 == '\n' => {
-                                break;
-                            }
-                            (Some(c1), _) => {
-                                self.pos += c1.len_utf8();
-                                nc1 = nc2;
-                                nc2 = self.chars.next();
-                            }
-                            (None, _) => {
-                                break;
-                            }
+                        if self.first() == Some('\n') {
+                            break;
+                        } else if self.first() == Some('\\') && self.second() == Some('\n') {
+                            break;
+                        } else if self.first().is_some() {
+                            self.advance();
+                        } else {
+                            break;
                         }
                     }
                     TokenKind::OnelineComment
                 }
                 Some(c) if c == '*' => {
-                    self.pos += c.len_utf8();
-                    let mut nc1 = self.chars.next();
-                    let mut nc2 = self.chars.next();
+                    self.advance();
                     loop {
-                        match (nc1, nc2) {
-                            (Some(c1), Some(c2)) if c1 == '*' && c2 == '/' => {
-                                self.pos += c1.len_utf8() + c2.len_utf8();
-                                break TokenKind::BlockComment;
-                            }
-                            (Some(c1), _) if c1 == '\n' => {
-                                self.pos += c1.len_utf8();
-                                nc1 = nc2;
-                                nc2 = self.chars.next();
-                            }
-                            (Some(c1), _) => {
-                                self.pos += c1.len_utf8();
-                                nc1 = nc2;
-                                nc2 = self.chars.next();
-                            }
-                            (None, _) => {
-                                break TokenKind::UnfinishedBlockComment;
-                            }
+                        if self.first() == Some('*') && self.second() == Some('/') {
+                            self.advance();
+                            self.advance();
+                            break TokenKind::BlockComment;
+                        } else if self.first().is_some() {
+                            self.advance();
+                        } else {
+                            break TokenKind::UnfinishedBlockComment;
                         }
                     }
                 }
                 _ => TokenKind::Unknown,
             }
         } else if c == '"' {
-            self.pos += c.len_utf8();
-            let mut nc1 = self.chars.next();
-            let mut nc2 = self.chars.next();
             loop {
-                match (nc1, nc2) {
-                    (Some(c1), Some(c2)) if c1 == '\\' => {
-                        self.pos += c1.len_utf8() + c2.len_utf8();
-                        nc1 = self.chars.next();
-                        nc2 = self.chars.next();
-                    }
-                    (Some(c1), None) if c1 == '\\' => {
-                        self.pos += c1.len_utf8();
-                        break TokenKind::UnfinishedString;
-                    }
-                    (Some(c1), _) if c1 == '"' => {
-                        self.pos += c1.len_utf8();
-                        break TokenKind::String;
-                    }
-                    (Some(c1), _) => {
-                        self.pos += c1.len_utf8();
-                        nc1 = nc2;
-                        nc2 = self.chars.next();
-                    }
-                    (None, _) => {
-                        break TokenKind::UnfinishedString;
-                    }
+                if self.first() == Some('\\') && self.second().is_some() {
+                    self.advance();
+                    self.advance();
+                } else if self.first() == Some('"') {
+                    self.advance();
+                    break TokenKind::String;
+                } else if self.first().is_some() {
+                    self.advance();
+                } else {
+                    break TokenKind::UnfinishedString;
                 }
             }
         } else if c.is_alphabetic() || c == '_' {
-            self.pos += c.len_utf8();
-            loop {
-                match self.chars.next() {
-                    Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
-                        self.pos += c.len_utf8();
-                    }
-                    _ => {
-                        break;
-                    }
+            while let Some(c) = self.first() {
+                if c.is_alphanumeric() || c == '_' || c == '$' {
+                    self.advance();
+                } else {
+                    break;
                 }
             }
             match match_keyword(&self.text[start..self.pos]) {
@@ -216,41 +193,32 @@ impl<'a> Iterator for Lexer<'a> {
                 None => TokenKind::SimpleIdentifier,
             }
         } else if c == '`' {
-            self.pos += c.len_utf8();
-            match self.chars.next() {
+            match self.first() {
                 Some(c) if c.is_alphabetic() || c == '_' => {
-                    self.pos += c.len_utf8();
-                    loop {
-                        match self.chars.next() {
-                            Some(c) if c.is_alphanumeric() || c == '_' => {
-                                self.pos += c.len_utf8();
-                            }
-                            _ => {
-                                break match match_compiler_directive(
-                                    &self.text[start + 1..self.pos],
-                                ) {
-                                    Some(cd) => TokenKind::Cd(cd),
-                                    None => TokenKind::Macro,
-                                };
-                            }
+                    self.advance();
+                    while let Some(c) = self.first() {
+                        if c.is_alphanumeric() || c == '_' || c == '$' {
+                            self.advance();
+                        } else {
+                            break;
                         }
+                    }
+                    match match_compiler_directive(&self.text[start + 1..self.pos]) {
+                        Some(cd) => TokenKind::Cd(cd),
+                        None => TokenKind::Macro,
                     }
                 }
                 _ => TokenKind::EmptyCompilerDirective,
             }
         } else if c == '$' {
-            self.pos += c.len_utf8();
-            match self.chars.next() {
+            match self.first() {
                 Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
-                    self.pos += c.len_utf8();
-                    loop {
-                        match self.chars.next() {
-                            Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
-                                self.pos += c.len_utf8();
-                            }
-                            _ => {
-                                break;
-                            }
+                    self.advance();
+                    while let Some(c) = self.first() {
+                        if c.is_alphanumeric() || c == '_' || c == '$' {
+                            self.advance();
+                        } else {
+                            break;
                         }
                     }
                     match match_system_procedure(&self.text[start..self.pos]) {
@@ -261,20 +229,15 @@ impl<'a> Iterator for Lexer<'a> {
                 _ => TokenKind::EmptySystemProcedure,
             }
         } else if c.is_digit(10) {
-            self.pos += c.len_utf8();
-            loop {
-                match self.chars.next() {
-                    Some(c) if c.is_digit(10) => {
-                        self.pos += c.len_utf8();
-                    }
-                    _ => {
-                        break;
-                    }
+            while let Some(c) = self.first() {
+                if c.is_digit(10) {
+                    self.advance();
+                } else {
+                    break;
                 }
             }
             TokenKind::SimpleDecimalNumber
         } else {
-            self.pos += c.len_utf8();
             TokenKind::Unknown
         };
 
