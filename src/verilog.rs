@@ -47,6 +47,7 @@ pub enum TokenKind {
     // System Procedures (System tasks and functions)
     Sp(SystemProcedure),
 
+    Slash,
     Equal,
     Semicolon,
 }
@@ -169,7 +170,7 @@ impl<'a> Iterator for Lexer<'a> {
                         }
                     }
                 }
-                _ => TokenKind::Unknown,
+                _ => TokenKind::Slash,
             }
         } else if c == '"' {
             loop {

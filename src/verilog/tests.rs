@@ -310,6 +310,40 @@ fn lex_equal_semicolon() {
         ],
     );
 }
+
+#[test]
+fn lex_slash() {
+    let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
+    test_lex(
+        text,
+        [
+            (Cd(CompilerDirective::Timescale), "`timescale"),
+            (Space, " "),
+            (SimpleDecimalNumber, "1"),
+            (SimpleIdentifier, "ns"),
+            (Space, " "),
+            (Slash, "/"),
+            (Space, " "),
+            (SimpleDecimalNumber, "1"),
+            (SimpleIdentifier, "ps"),
+            (Newline, "\n"),
+            (Kw(Keyword::Assign), "assign"),
+            (Space, " "),
+            (SimpleIdentifier, "a"),
+            (Space, " "),
+            (Equal, "="),
+            (Space, " "),
+            (SimpleIdentifier, "b"),
+            (Space, " "),
+            (Slash, "/"),
+            (Space, " "),
+            (SimpleDecimalNumber, "2"),
+            (Semicolon, ";"),
+            (Newline, "\n"),
+        ],
+    );
+}
+
 #[test]
 fn lex_unfinished_escape() {
     test_lex("\\", [(UnfinishedEscape, "\\")]);
