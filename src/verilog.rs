@@ -21,7 +21,8 @@ pub enum TokenKind {
     String,
     SimpleIdentifier,
     EscapedIdentifier,
-    Macro,
+    SimpleMacro,
+    EscapedMacro,
     SimpleDecimalNumber,
 
     // Warnings for Lexer
@@ -34,7 +35,8 @@ pub enum TokenKind {
     UnfinishedBlockComment,
     UnfinishedString,
     EmptySystemProcedure,
-    EmptyCompilerDirective,
+    EmptyMacro,
+    EmptyEscapedMacro,
 
     // Keywords
     Kw(Keyword),
@@ -205,10 +207,26 @@ impl<'a> Iterator for Lexer<'a> {
                     }
                     match match_compiler_directive(&self.text[start + 1..self.pos]) {
                         Some(cd) => TokenKind::Cd(cd),
-                        None => TokenKind::Macro,
+                        None => TokenKind::SimpleMacro,
                     }
                 }
-                _ => TokenKind::EmptyCompilerDirective,
+                Some(c) if c == '\\' => {
+                    self.advance();
+                    match self.first() {
+                        Some(c) if !c.is_whitespace() => {
+                            while let Some(c) = self.first() {
+                                if !c.is_whitespace() {
+                                    self.advance();
+                                } else {
+                                    break;
+                                }
+                            }
+                            TokenKind::EscapedMacro
+                        }
+                        _ => TokenKind::EmptyEscapedMacro,
+                    }
+                }
+                _ => TokenKind::EmptyMacro,
             }
         } else if c == '$' {
             match self.first() {

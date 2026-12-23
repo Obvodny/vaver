@@ -382,9 +382,22 @@ fn lex_compiler_directives() {
         "`timescale",
         [(Cd(CompilerDirective::Timescale), "`timescale")],
     );
-    test_lex("`MY_MACRO", [(Macro, "`MY_MACRO")]);
-    test_lex("`define_macro", [(Macro, "`define_macro")]);
-    test_lex("`", [(EmptyCompilerDirective, "`")]);
+    test_lex("`MY_MACRO", [(SimpleMacro, "`MY_MACRO")]);
+    test_lex("`define_macro", [(SimpleMacro, "`define_macro")]);
+    test_lex(
+        "`\\+++fff***  ",
+        [(EscapedMacro, "`\\+++fff***"), (Space, "  ")],
+    );
+    test_lex("`\\u1234fff***", [(EscapedMacro, "`\\u1234fff***")]);
+    test_lex("` `", [(EmptyMacro, "`"), (Space, " "), (EmptyMacro, "`")]);
+    test_lex(
+        "`\\ `\\",
+        [
+            (EmptyEscapedMacro, "`\\"),
+            (Space, " "),
+            (EmptyEscapedMacro, "`\\"),
+        ],
+    );
 }
 
 #[test]
