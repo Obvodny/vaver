@@ -297,6 +297,20 @@ fn lex_simple_decimal_number() {
 }
 
 #[test]
+fn lex_equal_semicolon() {
+    test_lex(
+        "a = b;",
+        [
+            (SimpleIdentifier, "a"),
+            (Space, " "),
+            (Equal, "="),
+            (Space, " "),
+            (SimpleIdentifier, "b"),
+            (Semicolon, ";"),
+        ],
+    );
+}
+#[test]
 fn lex_unfinished_escape() {
     test_lex("\\", [(UnfinishedEscape, "\\")]);
 }

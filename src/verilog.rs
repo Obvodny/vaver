@@ -46,6 +46,9 @@ pub enum TokenKind {
 
     // System Procedures (System tasks and functions)
     Sp(SystemProcedure),
+
+    Equal,
+    Semicolon,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -255,6 +258,10 @@ impl<'a> Iterator for Lexer<'a> {
                 }
             }
             TokenKind::SimpleDecimalNumber
+        } else if c == '=' {
+            TokenKind::Equal
+        } else if c == ';' {
+            TokenKind::Semicolon
         } else {
             TokenKind::Unknown
         };
