@@ -18,7 +18,7 @@ pub enum TokenKind {
     Space,
     OnelineComment,
     BlockComment,
-    String,
+    StringLiteral,
     SimpleIdentifier,
     EscapedIdentifier,
     SimpleMacro,
@@ -175,7 +175,7 @@ impl<'a> Iterator for Lexer<'a> {
                     self.advance();
                 } else if self.first() == Some('"') {
                     self.advance();
-                    break TokenKind::String;
+                    break TokenKind::StringLiteral;
                 } else if self.first().is_some() {
                     self.advance();
                 } else {
