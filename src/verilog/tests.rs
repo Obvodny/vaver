@@ -347,6 +347,22 @@ fn lex_comma() {
 }
 
 #[test]
+fn lex_brackets() {
+    test_lex("[", [(LeftBracket, "[")]);
+    test_lex("]", [(RightBracket, "]")]);
+    test_lex(
+        "reg [a]",
+        [
+            (Kw(Keyword::Reg), "reg"),
+            (Space, " "),
+            (LeftBracket, "["),
+            (SimpleIdentifier, "a"),
+            (RightBracket, "]"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(

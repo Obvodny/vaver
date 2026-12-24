@@ -53,6 +53,8 @@ pub enum TokenKind {
     LeftParen,
     RightParen,
     Comma,
+    LeftBracket,
+    RightBracket,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -272,6 +274,10 @@ impl<'a> Iterator for Lexer<'a> {
             TokenKind::RightParen
         } else if c == ',' {
             TokenKind::Comma
+        } else if c == '[' {
+            TokenKind::LeftBracket
+        } else if c == ']' {
+            TokenKind::RightBracket
         } else {
             TokenKind::Unknown
         };
