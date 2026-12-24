@@ -57,6 +57,12 @@ pub enum TokenKind {
     RightBracket,
     Colon,
     Bang,
+    Ne,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    EqEq,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -267,7 +273,12 @@ impl<'a> Iterator for Lexer<'a> {
             }
             TokenKind::SimpleDecimalNumber
         } else if c == '=' {
-            TokenKind::Equal
+            if self.first() == Some('=') {
+                self.advance();
+                TokenKind::EqEq
+            } else {
+                TokenKind::Equal
+            }
         } else if c == ';' {
             TokenKind::Semicolon
         } else if c == '(' {
@@ -283,7 +294,26 @@ impl<'a> Iterator for Lexer<'a> {
         } else if c == ':' {
             TokenKind::Colon
         } else if c == '!' {
-            TokenKind::Exclamation
+            if self.first() == Some('=') {
+                self.advance();
+                TokenKind::Ne
+            } else {
+                TokenKind::Bang
+            }
+        } else if c == '<' {
+            if self.first() == Some('=') {
+                self.advance();
+                TokenKind::Le
+            } else {
+                TokenKind::Lt
+            }
+        } else if c == '>' {
+            if self.first() == Some('=') {
+                self.advance();
+                TokenKind::Ge
+            } else {
+                TokenKind::Gt
+            }
         } else {
             TokenKind::Unknown
         };

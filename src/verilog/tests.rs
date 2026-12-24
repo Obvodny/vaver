@@ -399,6 +399,46 @@ fn lex_bang() {
 }
 
 #[test]
+fn lex_comparison_operators() {
+    test_lex("!=", [(Ne, "!=")]);
+    test_lex("<", [(Lt, "<")]);
+    test_lex(">", [(Gt, ">")]);
+    test_lex(">=", [(Ge, ">=")]);
+    test_lex("==", [(EqEq, "==")]);
+    test_lex(
+        "a != b",
+        [
+            (SimpleIdentifier, "a"),
+            (Space, " "),
+            (Ne, "!="),
+            (Space, " "),
+            (SimpleIdentifier, "b"),
+        ],
+    );
+    test_lex(
+        "a <= b",
+        [
+            (SimpleIdentifier, "a"),
+            (Space, " "),
+            (Le, "<="),
+            (Space, " "),
+            (SimpleIdentifier, "b"),
+        ],
+    );
+    test_lex(
+        "cnt <= 0;",
+        [
+            (SimpleIdentifier, "cnt"),
+            (Space, " "),
+            (Le, "<="),
+            (Space, " "),
+            (SimpleDecimalNumber, "0"),
+            (Semicolon, ";"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(
