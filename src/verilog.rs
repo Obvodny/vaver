@@ -9,62 +9,112 @@ use compiler_directive::{CompilerDirective, match_compiler_directive};
 use keyword::{Keyword, match_keyword};
 use system_procedure::{SystemProcedure, match_system_procedure};
 
+/// The kind of a lexical token in Verilog source text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenKind {
+    /// A single newline character `\n`.
     Newline,
+    /// A backslash continuation `\` immediately followed by `\n`.
     EscapedNewline,
+    /// A run of non-newline whitespace characters (spaces, tabs, etc.).
     Space,
+    /// A single-line comment `//...`, excluding the terminating newline.
+    ///
+    /// Ends early when `\` is immediately followed by a newline; the continuation is emitted as a
+    /// separate [`EscapedNewline`](TokenKind::EscapedNewline).
     OnelineComment,
+    /// A block comment `/* ... */`; nested comments are not supported.
     BlockComment,
+    /// A string literal `"..."` with backslash escapes. This lexer leniently allows multiline strings.
     StringLiteral,
+    /// A simple identifier: starts with a letter or `_`, and continues with letters, digits, `_`, or
+    /// `$` (Unicode characters are allowed).
     SimpleIdentifier,
+    /// An escaped identifier: `\` followed by non-whitespace characters, ending at whitespace or end
+    /// of input.
     EscapedIdentifier,
+    /// A simple macro reference: a backtick followed by an identifier that is not a compiler directive.
     SimpleMacro,
+    /// An escaped macro reference: a backtick and backslash followed by non-whitespace characters.
     EscapedMacro,
+    /// A plain decimal digit sequence; underscores, sized/based literals, etc. are not supported yet.
     SimpleDecimalNumber,
 
     // Warnings for Lexer
+    /// An unknown `$`-prefixed system procedure name (lexer warning; scanning continues).
     NonstandardSystemProcedure,
 
     // Errors for Lexer
+    /// An unrecognized single character.
     Unknown,
+    /// A backslash immediately followed by a whitespace character.
     EmptyEscape,
+    /// End of input right after a lone `\`.
     UnfinishedEscape,
+    /// An unterminated block comment.
     UnfinishedBlockComment,
+    /// An unterminated string literal.
     UnfinishedString,
+    /// A lone `$` not followed by a valid system procedure character.
     EmptySystemProcedure,
+    /// A lone backtick not followed by an identifier or `\`.
     EmptyMacro,
+    /// A backtick and `\` not followed by a non-whitespace character.
     EmptyEscapedMacro,
 
     // Keywords
+    /// A keyword.
     Kw(Keyword),
 
     // Compiler Directives
+    /// A compiler directive.
     Cd(CompilerDirective),
 
     // System Procedures (System tasks and functions)
+    /// A system procedure (system task or function).
     Sp(SystemProcedure),
 
+    /// `/`
     Slash,
+    /// `=`
     Equal,
+    /// `;`
     Semicolon,
+    /// `(`
     LeftParen,
+    /// `)`
     RightParen,
+    /// `,`
     Comma,
+    /// `[`
     LeftBracket,
+    /// `]`
     RightBracket,
+    /// `:`
     Colon,
+    /// `!` (logical NOT)
     Bang,
+    /// `!=`
     NotEqual,
+    /// `<`
     Less,
+    /// `>`
     Greater,
+    /// `<=` (less-than-or-equal or non-blocking assignment, distinguished by grammatical context)
     LessEqual,
+    /// `>=`
     GreaterEqual,
+    /// `==`
     EqEqual,
+    /// `.`
     Dot,
+    /// `#` (delay control)
     Pound,
+    /// `~` (bitwise NOT)
     Tilde,
+    /// `+`
     Plus,
+    /// `@`
     At,
 }
 
