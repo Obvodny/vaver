@@ -499,6 +499,26 @@ fn lex_tilde() {
 }
 
 #[test]
+fn lex_plus() {
+    test_lex("+", [(Plus, "+")]);
+    test_lex(
+        "cnt <= cnt + 1;",
+        [
+            (SimpleIdentifier, "cnt"),
+            (Space, " "),
+            (LessEqual, "<="),
+            (Space, " "),
+            (SimpleIdentifier, "cnt"),
+            (Space, " "),
+            (Plus, "+"),
+            (Space, " "),
+            (SimpleDecimalNumber, "1"),
+            (Semicolon, ";"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(
