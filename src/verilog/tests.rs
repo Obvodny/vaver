@@ -383,6 +383,22 @@ fn lex_colon() {
 }
 
 #[test]
+fn lex_bang() {
+    test_lex("!", [(Bang, "!")]);
+    test_lex(
+        "if (!rst_n)",
+        [
+            (Kw(Keyword::If), "if"),
+            (Space, " "),
+            (LeftParen, "("),
+            (Bang, "!"),
+            (SimpleIdentifier, "rst_n"),
+            (RightParen, ")"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(

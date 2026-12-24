@@ -56,6 +56,7 @@ pub enum TokenKind {
     LeftBracket,
     RightBracket,
     Colon,
+    Bang,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -281,6 +282,8 @@ impl<'a> Iterator for Lexer<'a> {
             TokenKind::RightBracket
         } else if c == ':' {
             TokenKind::Colon
+        } else if c == '!' {
+            TokenKind::Exclamation
         } else {
             TokenKind::Unknown
         };
