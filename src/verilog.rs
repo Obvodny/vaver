@@ -162,32 +162,25 @@ impl<'a> Lexer<'a> {
     }
 
     fn lex_oneline_comment(&mut self) -> TokenKind {
-        loop {
-            if self.first() == Some('\n') {
-                break;
-            } else if self.first() == Some('\\') && self.second() == Some('\n') {
-                break;
-            } else if self.first().is_some() {
-                self.bump();
-            } else {
+        while let Some(c) = self.first() {
+            if c == '\n' || (c == '\\' && self.second() == Some('\n')) {
                 break;
             }
+            self.bump();
         }
         TokenKind::OnelineComment
     }
 
     fn lex_block_comment(&mut self) -> TokenKind {
-        loop {
-            if self.first() == Some('*') && self.second() == Some('/') {
+        while let Some(c) = self.first() {
+            if c == '*' && self.second() == Some('/') {
                 self.bump();
                 self.bump();
-                break TokenKind::BlockComment;
-            } else if self.first().is_some() {
-                self.bump();
-            } else {
-                break TokenKind::UnfinishedBlockComment;
+                return TokenKind::BlockComment;
             }
+            self.bump();
         }
+        TokenKind::UnfinishedBlockComment
     }
 
     fn lex_string(&mut self) -> TokenKind {
