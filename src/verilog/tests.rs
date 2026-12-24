@@ -400,17 +400,17 @@ fn lex_bang() {
 
 #[test]
 fn lex_comparison_operators() {
-    test_lex("!=", [(Ne, "!=")]);
-    test_lex("<", [(Lt, "<")]);
-    test_lex(">", [(Gt, ">")]);
-    test_lex(">=", [(Ge, ">=")]);
-    test_lex("==", [(EqEq, "==")]);
+    test_lex("!=", [(NotEqual, "!=")]);
+    test_lex("<", [(Less, "<")]);
+    test_lex(">", [(Greater, ">")]);
+    test_lex(">=", [(GreaterEqual, ">=")]);
+    test_lex("==", [(EqEqual, "==")]);
     test_lex(
         "a != b",
         [
             (SimpleIdentifier, "a"),
             (Space, " "),
-            (Ne, "!="),
+            (NotEqual, "!="),
             (Space, " "),
             (SimpleIdentifier, "b"),
         ],
@@ -420,7 +420,7 @@ fn lex_comparison_operators() {
         [
             (SimpleIdentifier, "a"),
             (Space, " "),
-            (Le, "<="),
+            (LessEqual, "<="),
             (Space, " "),
             (SimpleIdentifier, "b"),
         ],
@@ -430,7 +430,7 @@ fn lex_comparison_operators() {
         [
             (SimpleIdentifier, "cnt"),
             (Space, " "),
-            (Le, "<="),
+            (LessEqual, "<="),
             (Space, " "),
             (SimpleDecimalNumber, "0"),
             (Semicolon, ";"),

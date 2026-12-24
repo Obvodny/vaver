@@ -57,12 +57,12 @@ pub enum TokenKind {
     RightBracket,
     Colon,
     Bang,
-    Ne,
-    Lt,
-    Gt,
-    Le,
-    Ge,
-    EqEq,
+    NotEqual,
+    Less,
+    Greater,
+    LessEqual,
+    GreaterEqual,
+    EqEqual,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -275,7 +275,7 @@ impl<'a> Iterator for Lexer<'a> {
         } else if c == '=' {
             if self.first() == Some('=') {
                 self.advance();
-                TokenKind::EqEq
+                TokenKind::EqEqual
             } else {
                 TokenKind::Equal
             }
@@ -296,23 +296,23 @@ impl<'a> Iterator for Lexer<'a> {
         } else if c == '!' {
             if self.first() == Some('=') {
                 self.advance();
-                TokenKind::Ne
+                TokenKind::NotEqual
             } else {
                 TokenKind::Bang
             }
         } else if c == '<' {
             if self.first() == Some('=') {
                 self.advance();
-                TokenKind::Le
+                TokenKind::LessEqual
             } else {
-                TokenKind::Lt
+                TokenKind::Less
             }
         } else if c == '>' {
             if self.first() == Some('=') {
                 self.advance();
-                TokenKind::Ge
+                TokenKind::GreaterEqual
             } else {
-                TokenKind::Gt
+                TokenKind::Greater
             }
         } else {
             TokenKind::Unknown
