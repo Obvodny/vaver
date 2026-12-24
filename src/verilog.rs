@@ -191,19 +191,22 @@ impl<'a> Lexer<'a> {
     }
 
     fn lex_string(&mut self) -> TokenKind {
-        loop {
-            if self.first() == Some('\\') && self.second().is_some() {
-                self.bump();
-                self.bump();
-            } else if self.first() == Some('"') {
-                self.bump();
-                break TokenKind::StringLiteral;
-            } else if self.first().is_some() {
-                self.bump();
-            } else {
-                break TokenKind::UnfinishedString;
+        while let Some(c) = self.first() {
+            match c {
+                '\\' if self.second().is_some() => {
+                    self.bump();
+                    self.bump();
+                }
+                '"' => {
+                    self.bump();
+                    return TokenKind::StringLiteral;
+                }
+                _ => {
+                    self.bump();
+                }
             }
         }
+        TokenKind::UnfinishedString
     }
 
     fn lex_identifier(&mut self, start: usize) -> TokenKind {
