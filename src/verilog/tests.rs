@@ -363,6 +363,26 @@ fn lex_brackets() {
 }
 
 #[test]
+fn lex_colon() {
+    test_lex(":", [(Colon, ":")]);
+    test_lex(
+        "reg [3:0] cnt;",
+        [
+            (Kw(Keyword::Reg), "reg"),
+            (Space, " "),
+            (LeftBracket, "["),
+            (SimpleDecimalNumber, "3"),
+            (Colon, ":"),
+            (SimpleDecimalNumber, "0"),
+            (RightBracket, "]"),
+            (Space, " "),
+            (SimpleIdentifier, "cnt"),
+            (Semicolon, ";"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(
