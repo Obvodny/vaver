@@ -454,6 +454,29 @@ fn lex_dot() {
 }
 
 #[test]
+fn lex_pound() {
+    test_lex("#", [(Pound, "#")]);
+    test_lex(
+        "#10;",
+        [(Pound, "#"), (SimpleDecimalNumber, "10"), (Semicolon, ";")],
+    );
+    test_lex(
+        "#6 rst_n = 0;",
+        [
+            (Pound, "#"),
+            (SimpleDecimalNumber, "6"),
+            (Space, " "),
+            (SimpleIdentifier, "rst_n"),
+            (Space, " "),
+            (Equal, "="),
+            (Space, " "),
+            (SimpleDecimalNumber, "0"),
+            (Semicolon, ";"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(
