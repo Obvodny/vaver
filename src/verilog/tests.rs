@@ -519,6 +519,22 @@ fn lex_plus() {
 }
 
 #[test]
+fn lex_at() {
+    test_lex("@", [(At, "@")]);
+    test_lex(
+        "@(posedge clk)",
+        [
+            (At, "@"),
+            (LeftParen, "("),
+            (Kw(Keyword::Posedge), "posedge"),
+            (Space, " "),
+            (SimpleIdentifier, "clk"),
+            (RightParen, ")"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(
