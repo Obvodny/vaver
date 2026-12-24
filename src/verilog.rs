@@ -123,6 +123,129 @@ impl<'a> Lexer<'a> {
             }
         }
     }
+
+    fn lex_escape(&mut self) -> TokenKind {
+        match self.first() {
+            Some('\n') => {
+                self.bump();
+                TokenKind::EscapedNewline
+            }
+            Some(c) if c.is_whitespace() => TokenKind::EmptyEscape,
+            Some(_) => {
+                self.eat_while(|c| !c.is_whitespace());
+                TokenKind::EscapedIdentifier
+            }
+            None => TokenKind::UnfinishedEscape,
+        }
+    }
+
+    fn lex_slash(&mut self) -> TokenKind {
+        match self.first() {
+            Some('/') => {
+                self.bump();
+                self.lex_oneline_comment()
+            }
+            Some('*') => {
+                self.bump();
+                self.lex_block_comment()
+            }
+            _ => TokenKind::Slash,
+        }
+    }
+
+    fn lex_oneline_comment(&mut self) -> TokenKind {
+        loop {
+            if self.first() == Some('\n') {
+                break;
+            } else if self.first() == Some('\\') && self.second() == Some('\n') {
+                break;
+            } else if self.first().is_some() {
+                self.bump();
+            } else {
+                break;
+            }
+        }
+        TokenKind::OnelineComment
+    }
+
+    fn lex_block_comment(&mut self) -> TokenKind {
+        loop {
+            if self.first() == Some('*') && self.second() == Some('/') {
+                self.bump();
+                self.bump();
+                break TokenKind::BlockComment;
+            } else if self.first().is_some() {
+                self.bump();
+            } else {
+                break TokenKind::UnfinishedBlockComment;
+            }
+        }
+    }
+
+    fn lex_string(&mut self) -> TokenKind {
+        loop {
+            if self.first() == Some('\\') && self.second().is_some() {
+                self.bump();
+                self.bump();
+            } else if self.first() == Some('"') {
+                self.bump();
+                break TokenKind::StringLiteral;
+            } else if self.first().is_some() {
+                self.bump();
+            } else {
+                break TokenKind::UnfinishedString;
+            }
+        }
+    }
+
+    fn lex_identifier(&mut self, start: usize) -> TokenKind {
+        self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
+        match match_keyword(&self.text[start..self.pos()]) {
+            Some(kw) => TokenKind::Kw(kw),
+            None => TokenKind::SimpleIdentifier,
+        }
+    }
+
+    fn lex_macro(&mut self, start: usize) -> TokenKind {
+        match self.first() {
+            Some(c) if c.is_alphabetic() || c == '_' => {
+                self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
+                match match_compiler_directive(&self.text[start + 1..self.pos()]) {
+                    Some(cd) => TokenKind::Cd(cd),
+                    None => TokenKind::SimpleMacro,
+                }
+            }
+            Some('\\') => {
+                self.bump();
+                match self.first() {
+                    Some(c) if !c.is_whitespace() => {
+                        self.eat_while(|c| !c.is_whitespace());
+                        TokenKind::EscapedMacro
+                    }
+                    _ => TokenKind::EmptyEscapedMacro,
+                }
+            }
+            _ => TokenKind::EmptyMacro,
+        }
+    }
+
+    fn lex_system_procedure(&mut self, start: usize) -> TokenKind {
+        match self.first() {
+            Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
+                self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
+                match match_system_procedure(&self.text[start..self.pos()]) {
+                    Some(sp) => TokenKind::Sp(sp),
+                    None => TokenKind::NonstandardSystemProcedure,
+                }
+            }
+            _ => TokenKind::EmptySystemProcedure,
+        }
+    }
+
+    fn lex_number(&mut self) -> TokenKind {
+        self.eat_while(|c| c.is_digit(10));
+        TokenKind::SimpleDecimalNumber
+    }
 }
 
 impl<'a> Iterator for Lexer<'a> {
@@ -133,162 +256,40 @@ impl<'a> Iterator for Lexer<'a> {
 
         let c = self.bump()?;
 
-        let kind = if c == '\n' {
-            TokenKind::Newline
-        } else if c == '\\' {
-            match self.first() {
-                Some(c) if c == '\n' => {
-                    self.bump();
-                    TokenKind::EscapedNewline
-                }
-                Some(c) if c.is_whitespace() => TokenKind::EmptyEscape,
-                Some(_) => {
-                    self.eat_while(|c| !c.is_whitespace());
-                    TokenKind::EscapedIdentifier
-                }
-                None => TokenKind::UnfinishedEscape,
+        let kind = match c {
+            '\n' => TokenKind::Newline,
+            '\\' => self.lex_escape(),
+            c if c.is_whitespace() => {
+                self.eat_while(|c| c.is_whitespace() && c != '\n');
+                TokenKind::Space
             }
-        } else if c.is_whitespace() && c != '\n' {
-            self.eat_while(|c| c.is_whitespace() && c != '\n');
-            TokenKind::Space
-        } else if c == '/' {
-            match self.first() {
-                Some(c) if c == '/' => {
-                    self.bump();
-                    loop {
-                        if self.first() == Some('\n') {
-                            break;
-                        } else if self.first() == Some('\\') && self.second() == Some('\n') {
-                            break;
-                        } else if self.first().is_some() {
-                            self.bump();
-                        } else {
-                            break;
-                        }
-                    }
-                    TokenKind::OnelineComment
-                }
-                Some(c) if c == '*' => {
-                    self.bump();
-                    loop {
-                        if self.first() == Some('*') && self.second() == Some('/') {
-                            self.bump();
-                            self.bump();
-                            break TokenKind::BlockComment;
-                        } else if self.first().is_some() {
-                            self.bump();
-                        } else {
-                            break TokenKind::UnfinishedBlockComment;
-                        }
-                    }
-                }
-                _ => TokenKind::Slash,
-            }
-        } else if c == '"' {
-            loop {
-                if self.first() == Some('\\') && self.second().is_some() {
-                    self.bump();
-                    self.bump();
-                } else if self.first() == Some('"') {
-                    self.bump();
-                    break TokenKind::StringLiteral;
-                } else if self.first().is_some() {
-                    self.bump();
-                } else {
-                    break TokenKind::UnfinishedString;
-                }
-            }
-        } else if c.is_alphabetic() || c == '_' {
-            self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
-            match match_keyword(&self.text[start..self.pos()]) {
-                Some(kw) => TokenKind::Kw(kw),
-                None => TokenKind::SimpleIdentifier,
-            }
-        } else if c == '`' {
-            match self.first() {
-                Some(c) if c.is_alphabetic() || c == '_' => {
-                    self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
-                    match match_compiler_directive(&self.text[start + 1..self.pos()]) {
-                        Some(cd) => TokenKind::Cd(cd),
-                        None => TokenKind::SimpleMacro,
-                    }
-                }
-                Some(c) if c == '\\' => {
-                    self.bump();
-                    match self.first() {
-                        Some(c) if !c.is_whitespace() => {
-                            self.eat_while(|c| !c.is_whitespace());
-                            TokenKind::EscapedMacro
-                        }
-                        _ => TokenKind::EmptyEscapedMacro,
-                    }
-                }
-                _ => TokenKind::EmptyMacro,
-            }
-        } else if c == '$' {
-            match self.first() {
-                Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
-                    self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
-                    match match_system_procedure(&self.text[start..self.pos()]) {
-                        Some(sp) => TokenKind::Sp(sp),
-                        None => TokenKind::NonstandardSystemProcedure,
-                    }
-                }
-                _ => TokenKind::EmptySystemProcedure,
-            }
-        } else if c.is_digit(10) {
-            self.eat_while(|c| c.is_digit(10));
-            TokenKind::SimpleDecimalNumber
-        } else if c == '=' {
-            if self.eat('=') {
-                TokenKind::EqEqual
-            } else {
-                TokenKind::Equal
-            }
-        } else if c == ';' {
-            TokenKind::Semicolon
-        } else if c == '(' {
-            TokenKind::LeftParen
-        } else if c == ')' {
-            TokenKind::RightParen
-        } else if c == ',' {
-            TokenKind::Comma
-        } else if c == '[' {
-            TokenKind::LeftBracket
-        } else if c == ']' {
-            TokenKind::RightBracket
-        } else if c == ':' {
-            TokenKind::Colon
-        } else if c == '!' {
-            if self.eat('=') {
-                TokenKind::NotEqual
-            } else {
-                TokenKind::Bang
-            }
-        } else if c == '<' {
-            if self.eat('=') {
-                TokenKind::LessEqual
-            } else {
-                TokenKind::Less
-            }
-        } else if c == '>' {
-            if self.eat('=') {
-                TokenKind::GreaterEqual
-            } else {
-                TokenKind::Greater
-            }
-        } else if c == '.' {
-            TokenKind::Dot
-        } else if c == '#' {
-            TokenKind::Pound
-        } else if c == '~' {
-            TokenKind::Tilde
-        } else if c == '+' {
-            TokenKind::Plus
-        } else if c == '@' {
-            TokenKind::At
-        } else {
-            TokenKind::Unknown
+            '/' => self.lex_slash(),
+            '"' => self.lex_string(),
+            c if c.is_alphabetic() || c == '_' => self.lex_identifier(start),
+            '`' => self.lex_macro(start),
+            '$' => self.lex_system_procedure(start),
+            c if c.is_digit(10) => self.lex_number(),
+            '=' if self.eat('=') => TokenKind::EqEqual,
+            '=' => TokenKind::Equal,
+            '!' if self.eat('=') => TokenKind::NotEqual,
+            '!' => TokenKind::Bang,
+            '<' if self.eat('=') => TokenKind::LessEqual,
+            '<' => TokenKind::Less,
+            '>' if self.eat('=') => TokenKind::GreaterEqual,
+            '>' => TokenKind::Greater,
+            ';' => TokenKind::Semicolon,
+            '(' => TokenKind::LeftParen,
+            ')' => TokenKind::RightParen,
+            ',' => TokenKind::Comma,
+            '[' => TokenKind::LeftBracket,
+            ']' => TokenKind::RightBracket,
+            ':' => TokenKind::Colon,
+            '.' => TokenKind::Dot,
+            '#' => TokenKind::Pound,
+            '~' => TokenKind::Tilde,
+            '+' => TokenKind::Plus,
+            '@' => TokenKind::At,
+            _ => TokenKind::Unknown,
         };
 
         let span = start..self.pos();
