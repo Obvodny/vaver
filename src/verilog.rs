@@ -10,7 +10,7 @@ use keyword::{Keyword, match_keyword};
 use system_procedure::{SystemProcedure, match_system_procedure};
 
 /// The kind of a lexical token in Verilog source text.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
     /// A single newline character `\n`.
     Newline,
