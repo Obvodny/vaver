@@ -79,6 +79,14 @@ pub struct Lexer<'a> {
     chars: std::str::Chars<'a>,
 }
 
+fn is_identifier_start(c: char) -> bool {
+    c.is_alphabetic() || c == '_'
+}
+
+fn is_identifier_continue(c: char) -> bool {
+    c.is_alphanumeric() || c == '_' || c == '$'
+}
+
 impl<'a> Lexer<'a> {
     pub fn new(text: &'a str) -> Self {
         Self {
@@ -199,7 +207,7 @@ impl<'a> Lexer<'a> {
     }
 
     fn lex_identifier(&mut self, start: usize) -> TokenKind {
-        self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
+        self.eat_while(is_identifier_continue);
         match match_keyword(&self.text[start..self.pos()]) {
             Some(kw) => TokenKind::Kw(kw),
             None => TokenKind::SimpleIdentifier,
@@ -208,8 +216,8 @@ impl<'a> Lexer<'a> {
 
     fn lex_macro(&mut self, start: usize) -> TokenKind {
         match self.first() {
-            Some(c) if c.is_alphabetic() || c == '_' => {
-                self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
+            Some(c) if is_identifier_start(c) => {
+                self.eat_while(is_identifier_continue);
                 match match_compiler_directive(&self.text[start + 1..self.pos()]) {
                     Some(cd) => TokenKind::Cd(cd),
                     None => TokenKind::SimpleMacro,
@@ -231,8 +239,8 @@ impl<'a> Lexer<'a> {
 
     fn lex_system_procedure(&mut self, start: usize) -> TokenKind {
         match self.first() {
-            Some(c) if c.is_alphanumeric() || c == '_' || c == '$' => {
-                self.eat_while(|c| c.is_alphanumeric() || c == '_' || c == '$');
+            Some(c) if is_identifier_continue(c) => {
+                self.eat_while(is_identifier_continue);
                 match match_system_procedure(&self.text[start..self.pos()]) {
                     Some(sp) => TokenKind::Sp(sp),
                     None => TokenKind::NonstandardSystemProcedure,
@@ -265,7 +273,7 @@ impl<'a> Iterator for Lexer<'a> {
             }
             '/' => self.lex_slash(),
             '"' => self.lex_string(),
-            c if c.is_alphabetic() || c == '_' => self.lex_identifier(start),
+            c if is_identifier_start(c) => self.lex_identifier(start),
             '`' => self.lex_macro(start),
             '$' => self.lex_system_procedure(start),
             c if c.is_digit(10) => self.lex_number(),
