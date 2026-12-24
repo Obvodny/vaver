@@ -477,6 +477,28 @@ fn lex_pound() {
 }
 
 #[test]
+fn lex_tilde() {
+    test_lex("~", [(Tilde, "~")]);
+    test_lex(
+        "always #5 clk = ~clk;",
+        [
+            (Kw(Keyword::Always), "always"),
+            (Space, " "),
+            (Pound, "#"),
+            (SimpleDecimalNumber, "5"),
+            (Space, " "),
+            (SimpleIdentifier, "clk"),
+            (Space, " "),
+            (Equal, "="),
+            (Space, " "),
+            (Tilde, "~"),
+            (SimpleIdentifier, "clk"),
+            (Semicolon, ";"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(

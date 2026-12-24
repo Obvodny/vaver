@@ -65,6 +65,7 @@ pub enum TokenKind {
     EqEqual,
     Dot,
     Pound,
+    Tilde,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -320,6 +321,8 @@ impl<'a> Iterator for Lexer<'a> {
             TokenKind::Dot
         } else if c == '#' {
             TokenKind::Pound
+        } else if c == '~' {
+            TokenKind::Tilde
         } else {
             TokenKind::Unknown
         };
