@@ -50,6 +50,8 @@ pub enum TokenKind {
     Slash,
     Equal,
     Semicolon,
+    LeftParen,
+    RightParen,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -263,6 +265,10 @@ impl<'a> Iterator for Lexer<'a> {
             TokenKind::Equal
         } else if c == ';' {
             TokenKind::Semicolon
+        } else if c == '(' {
+            TokenKind::LeftParen
+        } else if c == ')' {
+            TokenKind::RightParen
         } else {
             TokenKind::Unknown
         };

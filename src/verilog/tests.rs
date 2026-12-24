@@ -312,6 +312,25 @@ fn lex_equal_semicolon() {
 }
 
 #[test]
+fn lex_parens() {
+    test_lex("(", [(LeftParen, "(")]);
+    test_lex(")", [(RightParen, ")")]);
+    test_lex(
+        "counter (a( ))",
+        [
+            (SimpleIdentifier, "counter"),
+            (Space, " "),
+            (LeftParen, "("),
+            (SimpleIdentifier, "a"),
+            (LeftParen, "("),
+            (Space, " "),
+            (RightParen, ")"),
+            (RightParen, ")"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(
