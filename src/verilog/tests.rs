@@ -331,6 +331,22 @@ fn lex_parens() {
 }
 
 #[test]
+fn lex_comma() {
+    test_lex(",", [(Comma, ",")]);
+    test_lex(
+        "(a, b)",
+        [
+            (LeftParen, "("),
+            (SimpleIdentifier, "a"),
+            (Comma, ","),
+            (Space, " "),
+            (SimpleIdentifier, "b"),
+            (RightParen, ")"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(

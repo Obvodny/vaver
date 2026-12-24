@@ -52,6 +52,7 @@ pub enum TokenKind {
     Semicolon,
     LeftParen,
     RightParen,
+    Comma,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -269,6 +270,8 @@ impl<'a> Iterator for Lexer<'a> {
             TokenKind::LeftParen
         } else if c == ')' {
             TokenKind::RightParen
+        } else if c == ',' {
+            TokenKind::Comma
         } else {
             TokenKind::Unknown
         };
