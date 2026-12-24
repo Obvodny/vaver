@@ -297,7 +297,7 @@ impl<'a> Lexer<'a> {
     }
 
     fn lex_number(&mut self) -> TokenKind {
-        self.eat_while(|c| c.is_digit(10));
+        self.eat_while(|c| c.is_ascii_digit());
         TokenKind::SimpleDecimalNumber
     }
 }
@@ -322,7 +322,7 @@ impl<'a> Iterator for Lexer<'a> {
             c if is_identifier_start(c) => self.lex_identifier(start),
             '`' => self.lex_macro(start),
             '$' => self.lex_system_procedure(start),
-            c if c.is_digit(10) => self.lex_number(),
+            c if c.is_ascii_digit() => self.lex_number(),
             '=' if self.eat('=') => TokenKind::EqEqual,
             '=' => TokenKind::Equal,
             '!' if self.eat('=') => TokenKind::NotEqual,
