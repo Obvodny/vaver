@@ -439,6 +439,21 @@ fn lex_comparison_operators() {
 }
 
 #[test]
+fn lex_dot() {
+    test_lex(".", [(Dot, ".")]);
+    test_lex(
+        ".clk(clk)",
+        [
+            (Dot, "."),
+            (SimpleIdentifier, "clk"),
+            (LeftParen, "("),
+            (SimpleIdentifier, "clk"),
+            (RightParen, ")"),
+        ],
+    );
+}
+
+#[test]
 fn lex_slash() {
     let text = concat!["`timescale 1ns / 1ps\n", "assign a = b / 2;\n",];
     test_lex(

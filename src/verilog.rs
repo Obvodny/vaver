@@ -63,6 +63,7 @@ pub enum TokenKind {
     LessEqual,
     GreaterEqual,
     EqEqual,
+    Dot,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -314,6 +315,8 @@ impl<'a> Iterator for Lexer<'a> {
             } else {
                 TokenKind::Greater
             }
+        } else if c == '.' {
+            TokenKind::Dot
         } else {
             TokenKind::Unknown
         };
